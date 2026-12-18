@@ -1,0 +1,10 @@
+{
+  "name": "내 편 소송 도우미 v3.0 · 방어형 나홀로 소송 앱",
+  "short_name": "소송도우미v3",
+  "start_url": "./내편소송도우미_v3_바로실행.html",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1a56a0",
+  "lang": "ko-KR",
+  "icons": []
+}
