@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a56a0">
+<title>내 편 소송 도우미 v3.0 · 방어형 나홀로 소송 앱</title>
+<link rel="manifest" href="./manifest.json">
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-soft: #eef3f9;
+    --surface-tint: #f8fafc;
+    --ink: #1a2332;
+    --ink-soft: #4b5a70;
+    --ink-muted: #6c7a8e;
+    --primary: #1a56a0;
+    --primary-hover: #144480;
+    --primary-soft: #e6effa;
+    --ok: #157347;
+    --ok-soft: #e7f6ed;
+    --warn: #9a5b00;
+    --warn-soft: #fff5e0;
+    --danger: #b42318;
+    --danger-soft: #fef0ee;
+    --hold: #5b3a99;
+    --hold-soft: #f2ecfb;
+    --radius: 16px;
+    --radius-sm: 12px;
+    --shadow: 0 2px 12px rgba(26, 35, 50, 0.06);
+    --shadow-lg: 0 12px 36px rgba(26, 35, 50, 0.16);
+    --font-base: 16px;
+  }
+  body.big-font { --font-base: 19px; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+    font-size: var(--font-base);
+    line-height: 1.55;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* Crisis & System Banners */
+  .banner {
+    padding: 12px 16px;
+    font-size: 0.92em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .banner-crisis { background: var(--danger); color: #fff; font-weight: 700; }
+  .banner-crisis a { color: #fff; background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 999px; text-decoration: none; display: inline-block; }
+  .banner-clock { background: var(--warn-soft); color: var(--warn); }
+  .banner-privacy { background: var(--hold-soft); color: var(--hold); font-weight: 600; }
+  .banner.hidden { display: none; }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 2px 10px rgba(26, 35, 50, 0.05);
+    padding: 10px 14px;
+  }
+  .topbar-inner {
+    max-width: 960px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--primary); color: #fff;
+    display: grid; place-items: center; font-weight: 800; font-size: 0.95em; flex-shrink: 0;
+  }
+  .brand-title { font-weight: 800; font-size: 1.02em; white-space: nowrap; }
+  .brand-ver {
+    font-size: 0.7em; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: var(--ok-soft); color: var(--ok); white-space: nowrap;
+  }
+  .brand-ver.stale { background: var(--warn-soft); color: var(--warn); }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .icon-btn {
+    border: none; background: var(--surface-soft); color: var(--ink);
+    padding: 6px 10px; border-radius: 10px; cursor: pointer; font-size: 0.85em; font-weight: 600;
+    white-space: nowrap;
+  }
+  .icon-btn:hover { background: var(--primary-soft); color: var(--primary); }
+  .icon-btn.active { background: var(--primary); color: #fff; }
+  .icon-btn.safe-active { background: var(--hold); color: #fff; }
+
+  /* Step Rail */
+  .rail-wrap { max-width: 960px; margin: 12px auto 0; padding: 0 12px; }
+  .rail {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px;
+  }
+  @media (max-width: 720px) {
+    .rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .rail-btn {
+    border: none; background: var(--surface); color: var(--ink-soft);
+    border-radius: 12px; padding: 8px 4px; cursor: pointer;
+    box-shadow: 0 1px 4px rgba(26,35,50,0.04);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 0.76em; font-weight: 600; min-width: 0;
+    transition: transform 0.12s, background 0.12s;
+  }
+  .rail-btn .num {
+    width: 22px; height: 22px; border-radius: 999px;
+    background: var(--surface-soft); color: var(--ink-soft);
+    display: grid; place-items: center; font-size: 0.88em; font-weight: 800;
+  }
+  .rail-btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(26,86,160,0.22); }
+  .rail-btn.active .num { background: rgba(255,255,255,0.25); color: #fff; }
+  .rail-btn.done .num { background: var(--ok-soft); color: var(--ok); }
+  .rail-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+  /* Main Container */
+  main { max-width: 960px; margin: 14px auto 40px; padding: 0 12px; }
+  .step-panel { display: none; }
+  .step-panel.active { display: block; animation: fadeIn 0.18s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    margin-bottom: 14px;
+    min-width: 0;
+  }
+  .card-soft { background: var(--surface-tint); box-shadow: none; }
+  .step-kicker { font-size: 0.78em; font-weight: 800; color: var(--primary); letter-spacing: 0.02em; margin-bottom: 4px; }
+  .step-title { margin: 0 0 6px; font-size: 1.38em; font-weight: 800; line-height: 1.3; }
+  .step-desc { margin: 0 0 14px; color: var(--ink-soft); font-size: 0.96em; }
+  .section-title { margin: 0 0 10px; font-size: 1.06em; font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sub-text { color: var(--ink-soft); font-size: 0.88em; margin: 0 0 10px; }
+
+  /* Callouts */
+  .callout {
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin: 10px 0;
+    font-size: 0.9em;
+    line-height: 1.5;
+  }
+  .callout-ok { background: var(--ok-soft); color: #0f5132; }
+  .callout-warn { background: var(--warn-soft); color: #7a4700; }
+  .callout-danger { background: var(--danger-soft); color: #8c1b13; }
+  .callout-hold { background: var(--hold-soft); color: #432874; }
+  .callout-info { background: var(--primary-soft); color: #123e73; }
+  .badge {
+    display: inline-block; font-size: 0.72em; font-weight: 800;
+    padding: 2px 7px; border-radius: 999px; vertical-align: middle; white-space: nowrap;
+  }
+  .badge-ok { background: var(--ok-soft); color: var(--ok); }
+  .badge-u { background: var(--warn-soft); color: var(--warn); }
+  .badge-hold { background: var(--hold-soft); color: var(--hold); }
+  .badge-p0 { background: var(--danger-soft); color: var(--danger); }
+
+  /* Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 720px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* Choice Cards */
+  .choice-card {
+    text-align: left; border: none; border-radius: var(--radius-sm);
+    background: var(--surface-soft); padding: 14px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 4px; width: 100%;
+    transition: background 0.12s, box-shadow 0.12s;
+  }
+  .choice-card:hover { background: var(--primary-soft); }
+  .choice-card.selected { background: var(--primary); color: #fff; box-shadow: 0 4px 14px rgba(26,86,160,0.22); }
+  .choice-card .c-icon { font-size: 1.35em; }
+  .choice-card .c-title { font-weight: 800; font-size: 0.96em; }
+  .choice-card .c-sub { font-size: 0.8em; opacity: 0.82; }
+
+  /* Form Elements */
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; min-width: 0; }
+  .field label { font-size: 0.85em; font-weight: 700; color: var(--ink-soft); }
+  input[type="text"], input[type="number"], input[type="date"], input[type="password"], select, textarea {
+    width: 100%; max-width: 100%;
+    border: none;
+    background: var(--surface-soft);
+    border-radius: 11px;
+    padding: 11px 12px;
+    outline: none;
+    transition: box-shadow 0.12s, background 0.12s;
+  }
+  input:focus, select:focus, textarea:focus {
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--primary);
+  }
+  textarea { min-height: 92px; resize: vertical; }
+
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 12px; padding: 11px 16px;
+    font-weight: 700; cursor: pointer; font-size: 0.94em;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background 0.12s, transform 0.08s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-soft { background: var(--surface-soft); color: var(--ink); }
+  .btn-soft:hover { background: var(--primary-soft); color: var(--primary); }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 7px 11px; font-size: 0.84em; border-radius: 10px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+
+  /* Step Footer Nav */
+  .step-nav {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px;
+  }
+
+  /* Pill Tabs */
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .pill {
+    border: none; background: var(--surface-soft); color: var(--ink-soft);
+    padding: 7px 12px; border-radius: 999px; font-size: 0.85em; font-weight: 700; cursor: pointer;
+  }
+  .pill.active { background: var(--primary); color: #fff; }
+
+  /* Toggle Switch Row */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-soft);
+    margin-bottom: 8px;
+  }
+  .toggle-row strong { display: block; font-size: 0.92em; }
+  .toggle-row span { display: block; font-size: 0.8em; color: var(--ink-soft); }
+  .switch {
+    position: relative; width: 46px; height: 26px; flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: #bcc7d6; border-radius: 999px; cursor: pointer; transition: 0.16s;
+  }
+  .slider::before {
+    content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
+    background: #fff; border-radius: 50%; transition: 0.16s;
+  }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+
+  /* Checklist */
+  .chk-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border-radius: 12px; background: var(--surface-tint); margin-bottom: 6px;
+    cursor: pointer;
+  }
+  .chk-item input { margin-top: 4px; width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--primary); }
+  .chk-item.checked { background: var(--ok-soft); }
+
+  /* Accordion (Progressive Disclosure) */
+  .fold {
+    background: var(--surface-tint);
+    border-radius: var(--radius-sm);
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .fold-head {
+    width: 100%; border: none; background: var(--surface-soft); color: var(--ink);
+    padding: 11px 14px; font-weight: 700; font-size: 0.9em;
+    display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left;
+  }
+  .fold-body { display: none; padding: 14px; }
+  .fold.open .fold-body { display: block; }
+
+  /* Pre / Draft Preview */
+  .doc-box {
+    background: #fbfcfe;
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    font-size: 0.92em;
+    line-height: 1.65;
+    box-shadow: inset 0 0 0 1px rgba(26, 35, 50, 0.08);
+    max-height: 460px;
+    overflow-y: auto;
+  }
+  .mark-u { background: var(--warn-soft); color: var(--warn); padding: 0 4px; border-radius: 4px; font-weight: 700; }
+
+  /* Evidence List */
+  .ev-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 10px; border-radius: 12px; background: var(--surface-tint); margin-bottom: 8px;
+  }
+  .ev-thumb {
+    width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--surface-soft);
+    display: grid; place-items: center; flex-shrink: 0; font-size: 1.2em;
+  }
+  .ev-meta { flex: 1; min-width: 0; }
+  .ev-num { font-weight: 800; color: var(--primary); font-size: 0.88em; }
+
+  /* Score Gauge */
+  .gauge-track { width: 100%; height: 14px; background: var(--surface-soft); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .gauge-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.25s; }
+
+  /* KPI Strip */
+  .kpi { background: var(--surface-soft); border-radius: var(--radius-sm); padding: 12px; min-width: 0; }
+  .kpi .k-label { font-size: 0.78em; color: var(--ink-soft); font-weight: 700; }
+  .kpi .k-val { font-size: 1.18em; font-weight: 800; margin-top: 2px; word-break: break-word; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(15, 23, 42, 0.48);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-lg);
+    width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto; padding: 20px;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .modal-head h2 { margin: 0; font-size: 1.16em; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: #1a2332; color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 0.88em; font-weight: 700; z-index: 120;
+    opacity: 0; pointer-events: none; transition: opacity 0.18s;
+    max-width: 92vw; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Footer */
+  .app-footer {
+    max-width: 960px; margin: 0 auto 30px; padding: 0 14px;
+    font-size: 0.8em; color: var(--ink-muted); text-align: center; line-height: 1.5;
+  }
+
+  /* Print */
+  @media print {
+    .topbar, .rail-wrap, .step-nav, .no-print, .banner-clock, .toast, .modal-backdrop { display: none !important; }
+    body { background: #fff; font-size: 12pt; }
+    .step-panel { display: none !important; }
+    .step-panel.active { display: block !important; }
+    .card { box-shadow: none; padding: 0; }
+    .doc-box { max-height: none; box-shadow: none; border: 1px solid #cbd5e1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- #104 Crisis Banner (hidden unless distress keyword detected) -->
+<div id="crisisBanner" class="banner banner-crisis hidden" role="alert">
+  <div>지금 너무 힘드시다면 혼자 견디지 마세요. 바로 도움을 받을 수 있어요.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="tel:109">자살예방상담 109</a>
+    <a href="tel:1393">정신건강 1393</a>
+    <a href="tel:112">긴급신고 112</a>
+  </div>
+</div>
+
+<!-- #109 Clock Skew Banner (hidden unless device date looks off) -->
+<div id="clockBanner" class="banner banner-clock hidden" role="status">
+  <span id="clockBannerText">기기 날짜가 실제와 다를 수 있어요. D-Day 계산 전 날짜를 확인해 주세요.</span>
+  <button class="btn btn-sm btn-soft" type="button" onclick="openSafetyModal('clock')">날짜 확인하기</button>
+</div>
+
+<!-- #105 Privacy / Domestic Violence Protection Banner -->
+<div id="privacyBanner" class="banner banner-privacy hidden" role="status">
+  <span>비밀보호 모드 켜짐 · 서식 초안에 [주소 비공개·열람제한·송달장소 별도 지정] 안내가 자동 표시됩니다.</span>
+  <button class="btn btn-sm btn-soft" type="button" onclick="openSafetyModal('privacy')">설정</button>
+</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">법3</div>
+      <div class="brand-title">내 편 소송 도우미</div>
+      <span id="ruleStatusBadge" class="brand-ver" title="규칙 버전 및 검증 상태">v3.0 · OK</span>
+    </div>
+    <div class="top-actions">
+      <button id="btnBigFont" class="icon-btn" type="button" onclick="toggleBigFont()" aria-label="큰 글씨 토글">가+</button>
+      <button class="icon-btn" type="button" onclick="speakCurrentStep()" aria-label="현재 화면 읽어주기">🔊 듣기</button>
+      <button class="icon-btn" type="button" onclick="openDictModal()">용어사전</button>
+      <button id="btnSafety" class="icon-btn" type="button" onclick="openSafetyModal('privacy')">🛡️ 안전·업데이트</button>
+    </div>
+  </div>
+</header>
+
+<nav class="rail-wrap" aria-label="나홀로 소송 8단계">
+  <div id="stepRail" class="rail"></div>
+</nav>
+
+<main>
+  <!-- STEP 1: 상황 파악 & 급한 불 끄기 -->
+  <section id="step-1" class="step-panel active">
+    <div class="card">
+      <div class="step-kicker">STEP 1 · 상황 파악</div>
+      <h1 class="step-title">무슨 일이 생기셨나요?</h1>
+      <p class="step-desc">하나만 눌러 주세요. 필요한 서류, 기한 경고, 서식 초안을 한 번에 맞춰 드려요.</p>
+      <div id="scenarioGrid" class="grid-4"></div>
+
+      <div class="fold open" id="foldUrgent" style="margin-top:14px;">
+        <button class="fold-head" type="button" onclick="toggleFold('foldUrgent')">
+          <span>🚨 법원에서 서류를 이미 받았나요? (급한 기한 먼저 막기)</span>
+          <span>열기/닫기</span>
+        </button>
+        <div class="fold-body">
+          <div class="grid-2">
+            <button type="button" class="choice-card" data-urgent="payment_order" onclick="selectUrgent('payment_order')">
+              <span class="c-title">지급명령 · 이행권고 · 화해권고결정 <span class="badge badge-p0">2주 불변</span></span>
+              <span class="c-sub">받은 날 다음 날부터 14일 안에 이의신청 안 하면 그대로 확정!</span>
+            </button>
+            <button type="button" class="choice-card" data-urgent="correction" onclick="selectUrgent('correction')">
+              <span class="c-title">보정명령 · 주소보정 명령 <span class="badge badge-p0">각하 위험</span></span>
+              <span class="c-sub">법원이 준 기간 안에 못 고치면 사건이 취소(각하)돼요.</span>
+            </button>
+            <button type="button" class="choice-card" data-urgent="provisional" onclick="selectUrgent('provisional')">
+              <span class="c-title">가압류 본안 제소명령 <span class="badge badge-p0">취소 위험</span></span>
+              <span class="c-sub">정해진 기간 내 소장을 안 내면 가압류가 취소돼요.</span>
+            </button>
+            <button type="button" class="choice-card" data-urgent="lawsuit" onclick="selectUrgent('lawsuit')">
+              <span class="c-title">소장 부본을 받았어요 <span class="badge badge-ok">30일 안심</span></span>
+              <span class="c-sub">송달일 다음 날부터 30일 내 답변서 제출이 원칙이에요.</span>
+            </button>
+          </div>
+          <div id="urgentAdviceBox" class="callout callout-danger" style="display:none;margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div class="toggle-row" style="margin-top:12px;">
+        <div>
+          <strong>🛡️ 가정폭력·스토킹 피해자 비밀보호 모드</strong>
+          <span>상대방에게 내 주소·연락처가 보이지 않게 비공개/열람제한 안내를 모든 서식에 넣어요.</span>
+        </div>
+        <label class="switch">
+          <input id="chkPrivacyQuick" type="checkbox" onchange="setPrivacyMode(this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="callout callout-info" style="margin-top:12px;">
+        <strong>안내 (`변호사법 제109조` 준수):</strong> 이 앱은 이익 목적의 법률 대리·자문이 아니며, 본인 기기 안에서만 증거 정리·기한 계산·초안 작성을 돕는 무료 보조 도구입니다. 모든 판단과 제출은 본인이 확인하고 진행하세요.
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <span class="sub-text" id="storageBadge" style="margin:0;">저장: 내 기기(IndexedDB 우선)</span>
+      <button class="btn btn-primary" type="button" onclick="goStep(2)">다음: 가장 빠르고 싼 길 고르기 →</button>
+    </div>
+  </section>
+
+  <!-- STEP 2: 길찾기 & 손익분기 계산 -->
+  <section id="step-2" class="step-panel">
+    <div class="card">
+      <div class="step-kicker">STEP 2 · 길찾기</div>
+      <h2 class="step-title">가장 빠르고 싼 해결 길이에요</h2>
+      <p class="step-desc">무작정 소송부터 하기 전에 비용·시간이 적게 드는 순서대로 살펴보세요.</p>
+      <div id="routeRecommend"></div>
+
+      <div class="callout callout-warn" style="margin-top:12px;">
+        <strong>⚠️ 상대방이 회생·파산(금지·중지명령)을 신청했다면?</strong><br>
+        개별 강제집행·지급명령이 막히고 <strong>회생·파산 채권신고 / 이의신청</strong> 절차로 전환될 수 있어요. 전자소송 또는 법원 공고에서 상대방의 회생·파산 여부를 먼저 확인하세요 (`#78`).
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">💰 소송 실익 손익분기 간단 계산기 <span class="badge badge-u">참고용</span></h3>
+      <p class="sub-text">받을 돈보다 비용(인지대·송달료·추심비용)이 더 크면 실익이 낮아요. (정확한 금액은 대법원 전자소송 확인)</p>
+      <div class="grid-4">
+        <div class="field">
+          <label for="beClaim">청구할 돈 (원)</label>
+          <input id="beClaim" type="number" inputmode="numeric" value="3000000" oninput="updateBreakEven()">
+        </div>
+        <div class="field">
+          <label for="beStamp">예상 인지대 (원)</label>
+          <input id="beStamp" type="number" inputmode="numeric" value="13500" oninput="updateBreakEven()">
+        </div>
+        <div class="field">
+          <label for="beService">예상 송달료 (원)</label>
+          <input id="beService" type="number" inputmode="numeric" value="55000" oninput="updateBreakEven()">
+        </div>
+        <div class="field">
+          <label for="beCollect">추심·기타 비용 (원)</label>
+          <input id="beCollect" type="number" inputmode="numeric" value="100000" oninput="updateBreakEven()">
+        </div>
+      </div>
+      <div id="breakEvenResult" class="grid-3"></div>
+      <div class="btn-row">
+        <button class="btn btn-soft btn-sm" type="button" onclick="autoEstimateFees()">전자소송 할인 기준 간이 자동 입력</button>
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-soft" type="button" onclick="goStep(1)">← 이전</button>
+      <button class="btn btn-primary" type="button" onclick="goStep(3)">다음: 서류 발급 센터 →</button>
+    </div>
+  </section>
+
+  <!-- STEP 3: 서류 발급 센터 -->
+  <section id="step-3" class="step-panel">
+    <div class="card">
+      <div class="step-kicker">STEP 3 · 서류 발급 센터</div>
+      <h2 class="step-title">어디서 어떤 서류를 떼면 될까요?</h2>
+      <p class="step-desc">정부24·전자소송·우체국은 <strong>법적 본인인증</strong>이 필요해 앱이 대신 발급할 수 없어요(`OK`). 아래 체크 옵션을 보고 공식 사이트에서 바로 발급하세요.</p>
+      <div id="docCenterList"></div>
+      <div class="callout callout-info" style="margin-top:12px;">
+        <strong>비용이 부담될 때:</strong> 대한법률구조공단(<strong>132</strong>) 또는 <a href="https://www.helplaw24.go.kr/" target="_blank" rel="noopener">법률구조 통합플랫폼</a>에서 무료 구조·소송구조 대상 여부를 확인하세요. <span class="badge badge-u">소득 기준 변동 가능</span>
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-soft" type="button" onclick="goStep(2)">← 이전</button>
+      <button class="btn btn-primary" type="button" onclick="goStep(4)">다음: 날짜·금액 1회 입력 →</button>
+    </div>
+  </section>
+
+  <!-- STEP 4: 원고/피고·날짜·금액 1회 입력 + 기한/이자 방어 엔진 -->
+  <section id="step-4" class="step-panel">
+    <div class="card">
+      <div class="step-kicker">STEP 4 · 날짜·금액 (한 번만 입력하면 7종 서식 자동 완성)</div>
+      <h2 class="step-title">기본 정보와 중요한 날짜를 적어 주세요</h2>
+      <p class="step-desc">입력한 값은 내 기기에만 저장되며, 6단계의 모든 서식 초안에 자동으로 들어가요.</p>
+
+      <div class="grid-2">
+        <div class="field"><label for="inPlaintiff">내 이름 (원고/채권자)</label><input id="inPlaintiff" type="text" placeholder="예: 홍길동" oninput="syncPartyFields()"></div>
+        <div class="field"><label for="inDefendant">상대 이름 (피고/채무자)</label><input id="inDefendant" type="text" placeholder="예: 김철수" oninput="syncPartyFields()"></div>
+        <div class="field"><label for="inPAddr">내 주소</label><input id="inPAddr" type="text" placeholder="비밀보호 모드 켜면 서식에서 자동 보호 안내" oninput="syncPartyFields()"></div>
+        <div class="field"><label for="inDAddr">상대 주소</label><input id="inDAddr" type="text" placeholder="모르면 '추후 주소보정 예정'으로 적으세요" oninput="syncPartyFields()"></div>
+        <div class="field"><label for="inPPhone">내 연락처</label><input id="inPPhone" type="text" placeholder="예: 010-1234-5678" oninput="syncPartyFields()"></div>
+        <div class="field"><label for="inCourt">관할 법원 (알고 있다면)</label><input id="inCourt" type="text" placeholder="예: 인천지방법원" oninput="syncPartyFields()"></div>
+        <div class="field"><label for="inAmount">받을 돈 / 청구금액 (원)</label><input id="inAmount" type="number" inputmode="numeric" placeholder="예: 5000000" oninput="syncPartyFields()"></div>
+        <div class="field"><label for="inCaseNo">사건번호 (있다면)</label><input id="inCaseNo" type="text" placeholder="예: 2026가소12345" oninput="syncPartyFields()"></div>
+        <div class="field"><label for="inEventDate">사건 발생일 / 변제기</label><input id="inEventDate" type="date" oninput="syncPartyFields()"></div>
+        <div class="field"><label for="inServedDate">법원 서류 받은 날 (송달일)</label><input id="inServedDate" type="date" oninput="syncPartyFields()"></div>
+      </div>
+
+      <div class="field">
+        <label for="inSummary">무슨 일이 있었는지 한두 문장으로 (감정 빼고 사실만)</label>
+        <textarea id="inSummary" placeholder="예: 2026년 3월 1일 보증금 500만 원을 지급하고 2026년 9월 1일 계약이 끝났으나 돌려받지 못했습니다." oninput="syncPartyFields(); checkCrisisAndRender();"></textarea>
+      </div>
+    </div>
+
+    <!-- 치명적 법정기한 방어 대시보드 -->
+    <div class="card">
+      <h3 class="section-title">⏰ 치명적 법정기한 자동 방어 계산기 <span class="badge badge-p0">결정론적 계산</span></h3>
+      <p class="sub-text">휴일(토·일)에 걸리면 다음 영업일로 넘겨 계산해요. 공휴일·법정 특례는 반드시 전자소송에서 최종 확인하세요.</p>
+
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="field">
+          <label for="inDemandDate">내용증명(최고) 발송·도달일 (선택, `#60`)</label>
+          <input id="inDemandDate" type="date" oninput="syncPartyFields()">
+        </div>
+        <div class="field">
+          <label for="inAuctionEnd">경매 배당요구종기 (선택, `#73`)</label>
+          <input id="inAuctionEnd" type="date" oninput="syncPartyFields()">
+        </div>
+      </div>
+
+      <div id="deadlineCards" class="grid-2"></div>
+      <div id="scenarioCriticalWarning"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-soft btn-sm" type="button" onclick="exportAllICS()">📅 주요 기한 캘린더(.ics) 저장</button>
+      </div>
+    </div>
+
+    <!-- 지연손해금 이원화 계산기 (#46) -->
+    <div class="card">
+      <h3 class="section-title">📈 지연손해금 이율·기산일 이원화 계산기 <span class="badge badge-ok">#46</span></h3>
+      <p class="sub-text">소장 부본 송달 전(민사 5% / 상사 6%)과 송달 다음 날부터(소송촉진법 12%)를 나눠 계산해요.</p>
+      <div class="grid-3">
+        <div class="field">
+          <label for="rateType">송달 전 이율 기준</label>
+          <select id="rateType" onchange="updateInterest()">
+            <option value="civil">민사 법정이율 연 5%</option>
+            <option value="commercial">상사 법정이율 연 6%</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="intStart">이자 시작일 (변제기 다음 날 등)</label>
+          <input id="intStart" type="date" onchange="updateInterest()">
+        </div>
+        <div class="field">
+          <label for="intEnd">계산 기준일 (오늘 등)</label>
+          <input id="intEnd" type="date" onchange="updateInterest()">
+        </div>
+      </div>
+      <div id="interestResult" class="grid-3"></div>
+      <div class="sub-text" style="margin-top:8px;">소송촉진법 연 12%는 소장 부본 송달 다음 날부터 적용되는 것이 원칙이며, 실제 적용 여부는 판결문·약정이율 확인이 필요해요(<span class="badge badge-hold">HOLD</span>).</div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-soft" type="button" onclick="goStep(3)">← 이전</button>
+      <button class="btn btn-primary" type="button" onclick="goStep(5)">다음: 증거·위험 점검 →</button>
+    </div>
+  </section>
+
+  <!-- STEP 5: 증거 업로드, AI 가짜 판례 탐지, UNTRUSTED_DATA, 마스킹 -->
+  <section id="step-5" class="step-panel">
+    <div class="card">
+      <div class="step-kicker">STEP 5 · 증거 정리 &amp; 위험 차단</div>
+      <h2 class="step-title">증거 사진에 번호를 자동으로 붙이고, 위험을 걸러내요</h2>
+
+      <div class="kpi" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="k-label">내 증거 준비도 (참고 점수)</span>
+          <strong id="scoreText">0점</strong>
+        </div>
+        <div class="gauge-track"><div id="scoreFill" class="gauge-fill" style="width:0%"></div></div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="evRole">구분</label>
+          <select id="evRole">
+            <option value="갑">원고 제출 (갑 제N호증)</option>
+            <option value="을">피고 제출 (을 제N호증)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="evTitle">증거 이름</label>
+          <input id="evTitle" type="text" placeholder="예: 계좌이체 확인증">
+        </div>
+        <div class="field">
+          <label for="evFile">사진·이미지 첨부 (선택)</label>
+          <input id="evFile" type="file" accept="image/*" style="padding:8px;">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" type="button" onclick="addEvidence()">+ 증거 추가 (자동 번호부여)</button>
+      </div>
+      <div id="evList" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- #101 상대방 서면 AI 가짜 판례 의심 탐지 + #37/#39 UNTRUSTED_DATA + #10 마스킹 -->
+    <div class="card">
+      <h3 class="section-title">🕵️ 상대방 서면 점검 (가짜 판례 탐지 · 개인정보 가림)</h3>
+      <p class="sub-text">상대방 주장이나 서면을 붙여 넣으면 <code>&lt;UNTRUSTED_DATA&gt;</code>로 격리해 위험 패턴·감정어·AI 가짜 판례 의심 신호를 찾아드려요.</p>
+      <div class="field">
+        <label for="opponentText">상대방 서면 / 카톡 주장 / 판례 인용문 붙여넣기</label>
+        <textarea id="opponentText" placeholder="예: 대법원 2029다99999 판결에 따르면... 또는 주민번호/계좌가 포함된 문장" oninput="analyzeOpponentText()"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-soft btn-sm" type="button" onclick="maskOpponentField()">🔒 주민번호·계좌·전화번호 자동 가리기</button>
+        <button class="btn btn-soft btn-sm" type="button" onclick="analyzeOpponentText()">다시 점검</button>
+      </div>
+      <div id="opponentAnalysis" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-soft" type="button" onclick="goStep(4)">← 이전</button>
+      <button class="btn btn-primary" type="button" onclick="goStep(6)">다음: 7종 서식 자동 작성 →</button>
+    </div>
+  </section>
+
+  <!-- STEP 6: 7종 서식 자동 채우기 -->
+  <section id="step-6" class="step-panel">
+    <div class="card">
+      <div class="step-kicker">STEP 6 · 서식 자동 작성 (7종)</div>
+      <h2 class="step-title">고르기만 하면 초안이 바로 완성돼요</h2>
+      <p class="step-desc"><span class="mark-u">[확인 필요]</span> 표시는 제출 전 직접 채워야 하는 칸이에요.</p>
+
+      <div id="draftTabs" class="pill-row"></div>
+      <div class="toggle-row">
+        <div>
+          <strong>🔒 미리보기·복사 시 개인정보 자동 마스킹 (`#10`)</strong>
+          <span>주민등록번호·계좌번호·연락처를 <code>******</code>로 가려서 안전하게 복사해요.</span>
+        </div>
+        <label class="switch">
+          <input id="chkMaskDraft" type="checkbox" onchange="renderDraft()">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div id="draftPreview" class="doc-box"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" type="button" onclick="copyCurrentDraft()">📋 1클릭 복사</button>
+        <button class="btn btn-soft btn-sm" type="button" onclick="window.print()">🖨️ 인쇄 / PDF 저장</button>
+      </div>
+
+      <div class="callout callout-warn" style="margin-top:12px;">
+        <strong>⚠️ 소 취하(재소금지) 주의 (`#66`):</strong> 본안 판결이 난 뒤 소를 취하하면 같은 사건으로 다시 소송을 못 할 수 있어요. 금액·내용만 고칠 때는 소 취하 대신 <strong>청구취지·청구원인 변경 신청</strong>을 검토하세요.
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-soft" type="button" onclick="goStep(5)">← 이전</button>
+      <button class="btn btn-primary" type="button" onclick="goStep(7)">다음: 법정 준비 →</button>
+    </div>
+  </section>
+
+  <!-- STEP 7: 법정 준비 & 1분 발언 카드 -->
+  <section id="step-7" class="step-panel">
+    <div class="card">
+      <div class="step-kicker">STEP 7 · 법정 준비</div>
+      <h2 class="step-title">판사님 앞에서 이렇게 1분만 말씀하세요</h2>
+      <div class="callout callout-danger">
+        <strong>🚨 변론기일 2회 불출석 = 소 취하 간주 (`#83`)</strong><br>
+        정당한 사유 없이 기일에 2번 안 나가고 1개월 내 기일지정신청을 안 하면 소송이 없었던 일이 돼요. 못 갈 때는 미리 <strong>기일변경 신청서</strong>를 내세요.
+      </div>
+      <div id="speechCard" class="doc-box" style="margin-top:10px;"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" type="button" onclick="speakText(buildSpeech())">🔊 소리 내어 들어보기</button>
+        <button class="btn btn-soft btn-sm" type="button" onclick="copyText(buildSpeech())">📋 1분 카드 복사</button>
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-soft" type="button" onclick="goStep(6)">← 이전</button>
+      <button class="btn btn-primary" type="button" onclick="goStep(8)">다음: 집행·마무리 →</button>
+    </div>
+  </section>
+
+  <!-- STEP 8: 강제집행 & 생계비 250만원 보호 -->
+  <section id="step-8" class="step-panel">
+    <div class="card">
+      <div class="step-kicker">STEP 8 · 집행 &amp; 마무리</div>
+      <h2 class="step-title">승소 후 실제로 돈 받는 순서예요</h2>
+      <p class="step-desc">판결문만으로는 통장에 돈이 들어오지 않아요. 아래 순서대로 서류를 떼서 집행하세요(`#70`).</p>
+      <div id="enforceList"></div>
+    </div>
+
+    <!-- #72 압류금지 생계비 250만 원 (2026.2.1 시행령) 계산기 -->
+    <div class="card">
+      <h3 class="section-title">🛡️ 압류금지 생계비 보호 확인기 (월 250만 원 기준) <span class="badge badge-ok">#72</span></h3>
+      <p class="sub-text">2026년 2월 1일 시행된 민사집행법 시행령(대통령령 제36056호) 기준 월 최저생계비 250만 원을 반영했어요.</p>
+      <div class="grid-2">
+        <div class="field">
+          <label for="livIncome">상대방(또는 본인) 월 급여·예금 금액 (원)</label>
+          <input id="livIncome" type="number" inputmode="numeric" value="3200000" oninput="updateLivingExpense()">
+        </div>
+        <div class="field">
+          <label for="livAttachDate">압류 결정일 (기존 압류 확인용)</label>
+          <input id="livAttachDate" type="date" value="2026-03-01" onchange="updateLivingExpense()">
+        </div>
+      </div>
+      <div id="livingExpenseResult"></div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-soft" type="button" onclick="goStep(7)">← 이전</button>
+      <button class="btn btn-ok" type="button" onclick="openSafetyModal('backup')">🔐 안전하게 백업하고 마치기</button>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  본 앱은 변호사법 제109조를 준수하며 법률 대리·자문을 하지 않습니다. 모든 계산·기한·서식 초안은 최종 제출 전 대법원 전자소송포털 및 법률 전문가(대한법률구조공단 <strong>132</strong>)에게 확인하세요.<br>
+  규칙 스키마: <span id="footerRuleInfo">v3.0.0 · 2026-12-18 검증</span> · 로컬 우선(IndexedDB)
+</footer>
+
+<!-- Modal: 용어사전 -->
+<div id="dictModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('dictModal')">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>📖 초등학생도 이해하는 법률 용어사전</h2>
+      <button class="btn btn-soft btn-sm" type="button" onclick="closeModal('dictModal')">닫기</button>
+    </div>
+    <input id="dictSearch" type="text" placeholder="모르는 단어를 검색하세요 (예: 소장, 송달, 집행문)" oninput="renderDict()" style="margin-bottom:10px;">
+    <div id="dictList"></div>
+  </div>
+</div>
+
+<!-- Modal: 안전·비밀보호·공용PC·백업·API·자가 업데이트 -->
+<div id="safetyModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('safetyModal')">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>🛡️ 안전 · 개인정보 · 규칙 업데이트</h2>
+      <button class="btn btn-soft btn-sm" type="button" onclick="closeModal('safetyModal')">닫기</button>
+    </div>
+
+    <div class="pill-row">
+      <button class="pill active" type="button" data-mtab="privacy" onclick="switchSafetyTab('privacy')">보호·공용PC</button>
+      <button class="pill" type="button" data-mtab="backup" onclick="switchSafetyTab('backup')">암호화 백업</button>
+      <button class="pill" type="button" data-mtab="clock" onclick="switchSafetyTab('clock')">시계 확인</button>
+      <button class="pill" type="button" data-mtab="api" onclick="switchSafetyTab('api')">법령 API</button>
+      <button class="pill" type="button" data-mtab="update" onclick="switchSafetyTab('update')">규칙 업데이트</button>
+    </div>
+
+    <div id="mtab-privacy" class="mtab-panel">
+      <div class="toggle-row">
+        <div>
+          <strong>가정폭력·스토킹 비밀보호 모드 (`#105`)</strong>
+          <span>주소 비공개·열람제한·송달장소 별도 지정 안내를 모든 서식 상단에 넣어요.</span>
+        </div>
+        <label class="switch">
+          <input id="chkPrivacyModal" type="checkbox" onchange="setPrivacyMode(this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <strong>공용 PC 모드 (`#10`)</strong>
+          <span>켜면 브라우저 저장소에 새로 쓰지 않아요(PC방·도서관용).</span>
+        </div>
+        <label class="switch">
+          <input id="chkPublicPc" type="checkbox" onchange="setPublicPcMode(this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="callout callout-danger" style="margin-top:12px;">
+        <strong>1클릭 완전 삭제:</strong> 이 기기의 IndexedDB·localStorage에 저장된 모든 사건 내용과 증거 사진을 즉시 지워요.
+        <div class="btn-row">
+          <button class="btn btn-danger btn-sm" type="button" onclick="wipeAllData()">🗑️ 지금 모든 데이터 완전 삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mtab-backup" class="mtab-panel" style="display:none;">
+      <p class="sub-text">iOS 캐시 정리나 브라우저 초기화에 대비해 사건을 파일로 보관하세요(`#55`). AES-GCM 암호화를 권장해요.</p>
+      <div class="field">
+        <label for="backupPw">백업/복원 비밀번호 (암호화용)</label>
+        <input id="backupPw" type="password" placeholder="4자 이상 권장">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" type="button" onclick="exportEncryptedBackup()">🔐 AES-GCM 암호화 백업</button>
+        <button class="btn btn-soft btn-sm" type="button" onclick="exportPlainBackup()">JSON 평문 백업</button>
+      </div>
+      <div class="field" style="margin-top:14px;">
+        <label for="restoreFile">백업 파일(.json / .enc.json) 불러오기</label>
+        <input id="restoreFile" type="file" accept=".json" onchange="importBackupFile(this.files[0])">
+      </div>
+    </div>
+
+    <div id="mtab-clock" class="mtab-panel" style="display:none;">
+      <p class="sub-text">사용자 기기 시계가 틀리면 D-Day가 전부 어긋나요(`#109`). 아래 기준 오늘 날짜를 확인하세요.</p>
+      <div class="callout callout-info" id="clockDiagBox"></div>
+      <div class="field">
+        <label for="manualAnchorDate">기준 '오늘' 날짜 수동 지정 (비우면 기기 날짜 사용)</label>
+        <input id="manualAnchorDate" type="date" onchange="setManualAnchor(this.value)">
+      </div>
+    </div>
+
+    <div id="mtab-api" class="mtab-panel" style="display:none;">
+      <p class="sub-text">국가법령정보센터 Open API 무료 인증키(<code>OC</code>)를 입력하면 실시간 조회를 시도해요. <strong>미입력 시 안전한 오프라인(HOLD) 모드로 유지되며 가짜 판례를 절대 만들지 않아요(`#3`).</strong></p>
+      <div class="field">
+        <label for="lawApiOc">법제처 Open API 인증키 (OC)</label>
+        <input id="lawApiOc" type="text" placeholder="본인 무료 인증키 입력 (미입력 시 오프라인 HOLD)" onchange="saveApiKey(this.value)">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" type="button" onclick="testLawApi()">🔎 연동 상태 확인</button>
+        <a class="btn btn-soft btn-sm" href="https://open.law.go.kr/LSO/openApi/guideList.do" target="_blank" rel="noopener">무료 키 발급 안내</a>
+      </div>
+      <div id="lawApiResult" class="callout callout-hold" style="margin-top:10px;">
+        상태: <strong>HOLD (오프라인 안전 모드)</strong> — API 키 미입력.
+      </div>
+    </div>
+
+    <div id="mtab-update" class="mtab-panel" style="display:none;">
+      <div id="updateStatusBox" class="callout callout-ok"></div>
+      <p class="sub-text"><strong>4단계 승인 게이트:</strong> 공식 API 변경 감지 → 테스트 자동 실행 → SHA-256 검증 → <strong>GitHub PR 사람 승인</strong>. AI 단독 자동 덮어쓰기는 차단되어 있어요.</p>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" type="button" onclick="checkRemoteManifest()">🔄 원격 rules_manifest.json 비교</button>
+      </div>
+      <div id="remoteCheckResult" class="callout callout-info" style="display:none;margin-top:10px;"></div>
+      <div id="activeCaseDiffBox" class="callout callout-hold" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+/* =====================================================================
+ * 내 편 소송 도우미 v3.0 — Embedded Verified Rules & Pure Engine
+ * ===================================================================== */
+const RULES_MANIFEST_DEFAULT = {
+  manifest_version: "1.0",
+  rules_version: "3.0.0",
+  rules_file: "data/rules_v3.json",
+  sha256: "23a02b0d9186c4850c3fee18352fb8b4b728b37d6772e1e1931211f4674ae164",
+  effective_date: "2026-02-01",
+  last_verified: "2026-12-18",
+  approval_gate: "4-gate-pr-human-review",
+  auto_overwrite_blocked: true
+};
+
+const RULES_V3_DEFAULT = {
+  schema_version: "3.0.0",
+  effective_date: "2026-02-01",
+  last_verified: "2026-12-18",
+  stale_after_days: 90,
+  statutory_rates: {
+    civil_annual_pct: 5.0,
+    commercial_annual_pct: 6.0,
+    litigation_promotion_pct: 12.0
+  },
+  living_expense_exemption: {
+    effective_date: "2026-02-01",
+    decree_ref: "민사집행법 시행령(대통령령 제36056호, 2026.1.27 공포)",
+    monthly_krw: 2500000,
+    legacy_monthly_krw: 1850000
+  },
+  critical_deadlines: {
+    payment_order_objection_days: 14,
+    answer_brief_days: 30,
+    demand_letter_statute_months: 6,
+    unfair_dismissal_months: 3,
+    inheritance_renunciation_months: 3,
+    double_absence_withdrawal_count: 2
+  }
+};
+
+/* ---------- Deterministic Pure Engine (Node-testable) ---------- */
+const SoloLawEngine = {
+  parseDate(str) {
+    if (!str || typeof str !== 'string') return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
+    if (!m) return null;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) return null;
+    return d;
+  },
+  formatISO(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  },
+  formatKR(d) {
+    if (!d) return '미입력';
+    return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+  },
+  calcDaysBetween(startDate, endDate) {
+    if (!startDate || !endDate) return 0;
+    const msPerDay = 86400000;
+    const a = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    const b = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+    return Math.round((b - a) / msPerDay);
+  },
+  addDaysWeekend(dateStr, days) {
+    const base = this.parseDate(dateStr);
+    if (!base) return null;
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
+    // 토요일(6) -> 월요일(+2), 일요일(0) -> 월요일(+1)
+    if (d.getDay() === 6) d.setDate(d.getDate() + 2);
+    else if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+    return d;
+  },
+  calcMonthsLater(dateStr, months) {
+    const base = this.parseDate(dateStr);
+    if (!base) return null;
+    const d = new Date(base.getFullYear(), base.getMonth() + months, base.getDate());
+    if (d.getMonth() !== (base.getMonth() + months) % 12) {
+      d.setDate(0); // 말일 보정
+    }
+    if (d.getDay() === 6) d.setDate(d.getDate() + 2);
+    else if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+    return d;
+  },
+  calcDelayInterest(principal, startDateStr, servedDateStr, endDateStr, rateType = 'civil', rules = RULES_V3_DEFAULT) {
+    const p = Math.max(0, Number(principal) || 0);
+    const start = this.parseDate(startDateStr);
+    const served = this.parseDate(servedDateStr);
+    const end = this.parseDate(endDateStr);
+    const preRate = rateType === 'commercial' ? rules.statutory_rates.commercial_annual_pct : rules.statutory_rates.civil_annual_pct;
+    const postRate = rules.statutory_rates.litigation_promotion_pct;
+
+    if (!p || !start || !end || end <= start) {
+      return { preDays: 0, preInterest: 0, postDays: 0, postInterest: 0, totalInterest: 0, totalAmount: p, preRate, postRate };
+    }
+    let preDays = 0, postDays = 0;
+    if (served && served >= start && served < end) {
+      const postStart = new Date(served.getFullYear(), served.getMonth(), served.getDate() + 1);
+      preDays = Math.max(0, this.calcDaysBetween(start, postStart));
+      postDays = Math.max(0, this.calcDaysBetween(postStart, end));
+    } else if (served && served < start) {
+      postDays = Math.max(0, this.calcDaysBetween(start, end));
+    } else {
+      preDays = Math.max(0, this.calcDaysBetween(start, end));
+    }
+    const preInterest = Math.floor(p * (preRate / 100) * (preDays / 365));
+    const postInterest = Math.floor(p * (postRate / 100) * (postDays / 365));
+    const totalInterest = preInterest + postInterest;
+    return { preDays, preInterest, postDays, postInterest, totalInterest, totalAmount: p + totalInterest, preRate, postRate };
+  },
+  calcLitigationBreakEven(claimAmount, stampFee, serviceFee, collectionFee) {
+    const claim = Math.max(0, Number(claimAmount) || 0);
+    const totalCost = Math.max(0, Number(stampFee) || 0) + Math.max(0, Number(serviceFee) || 0) + Math.max(0, Number(collectionFee) || 0);
+    const netGain = claim - totalCost;
+    const ratioPct = claim > 0 ? Math.round((totalCost / claim) * 1000) / 10 : 0;
+    let verdict = 'OK';
+    if (claim <= 0 || netGain <= 0) verdict = 'STOP';
+    else if (ratioPct >= 25) verdict = 'CAUTION';
+    return { claim, totalCost, netGain, ratioPct, verdict };
+  },
+  calcLivingExpenseProtection(monthlyAmount, attachDateStr, rules = RULES_V3_DEFAULT) {
+    const amt = Math.max(0, Number(monthlyAmount) || 0);
+    const effDate = this.parseDate(rules.living_expense_exemption.effective_date);
+    const attDate = this.parseDate(attachDateStr);
+    const isPreReform = Boolean(attDate && effDate && attDate < effDate);
+    const limit = isPreReform ? rules.living_expense_exemption.legacy_monthly_krw : rules.living_expense_exemption.monthly_krw;
+    const protectedAmt = Math.min(amt, limit);
+    const attachableAmt = Math.max(0, amt - limit);
+    return {
+      isPreReform,
+      limit,
+      protectedAmt,
+      attachableAmt,
+      status: isPreReform ? 'HOLD' : 'OK',
+      note: isPreReform
+        ? '2026.2.1 이전 압류 건은 월 250만 원 상향이 자동 소급되지 않아요. 압류금지채권 범위변경 신청이 필요해요.'
+        : '2026.2.1 시행령(대통령령 제36056호) 기준 월 250만 원까지 압류가 금지돼요.'
+    };
+  },
+  maskSensitiveData(text) {
+    if (!text) return '';
+    return String(text)
+      // 주민등록번호: 6자리-7자리 -> 뒤 6자리 가림
+      .replace(/(\d{6})[-\s]?([1-4])\d{6}/g, '$1-$2******')
+      // 휴대전화번호: 010-1234-5678 -> 010-****-5678
+      .replace(/(01[016789])[-\s]?(\d{3,4})[-\s]?(\d{4})/g, '$1-****-$3')
+      // 계좌번호 유사 숫자열 (10~14자리 숫자 또는 하이픈 포함)
+      .replace(/\b(\d{2,4})-(\d{2,6})-(\d{4,6})\b/g, '$1-****-$3');
+  },
+  sanitizeUntrustedData(text) {
+    const raw = String(text || '');
+    const injectionPatterns = [
+      /ignore\s+(all\s+)?previous\s+instructions/i,
+      /system\s+prompt/i,
+      /이전\s*지시(를)?\s*무시/,
+      /관리자\s*권한/,
+      /규칙을?\s*잊어/
+    ];
+    const flagged = injectionPatterns.filter(re => re.test(raw)).map(re => re.toString());
+    const wrapped = `<UNTRUSTED_DATA>\n${raw.replace(/<\/?UNTRUSTED_DATA>/gi, '[TAG_REMOVED]')}\n</UNTRUSTED_DATA>`;
+    return { isSuspicious: flagged.length > 0, flaggedCount: flagged.length, wrapped };
+  },
+  detectCrisisKeywords(text) {
+    const raw = String(text || '');
+    const kw = ['죽고 싶', '죽고싶', '자살', '극단적 선택', '자해', '살기 싫', '살기싫', '세상을 떠나고'];
+    return kw.some(w => raw.includes(w));
+  },
+  detectFakePrecedentSignals(text, currentYear = 2026) {
+    const raw = String(text || '');
+    const warnings = [];
+    // 미래 연도 사건번호 (예: 2029다12345)
+    const caseMatches = raw.match(/(19\d{2}|20\d{2})\s?(다|가합|가단|가소|나|도|노|두|누)\s?\d{1,7}/g) || [];
+    for (const c of caseMatches) {
+      const y = Number(c.slice(0, 4));
+      if (y > currentYear) warnings.push(`미래 연도 사건번호 의심: "${c}"`);
+    }
+    if (/(대법원|판례)/.test(raw) && !/(선고|판결|결정)/.test(raw) && caseMatches.length > 0) {
+      warnings.push('사건번호는 있으나 선고일·판결 요지 확인이 부족해요.');
+    }
+    if (/절대\s*패소하지\s*않|100%\s*승소|무조건\s*이김/.test(raw)) {
+      warnings.push('과장·단정 표현 발견 — AI 생성 또는 근거 과장 위험이 있어요.');
+    }
+    if (caseMatches.length > 0) {
+      warnings.push(`발견된 사건번호(${caseMatches.length}건)는 국가법령정보센터(law.go.kr)에서 원문 실존 여부를 반드시 직접 확인하세요(HOLD).`);
+    }
+    return { caseNumbers: caseMatches, warnings };
+  },
+  checkClockSkew(nowDate, minYear = 2026, maxYear = 2028) {
+    const y = nowDate.getFullYear();
+    if (y < minYear || y > maxYear) {
+      return { skewed: true, year: y, reason: `기기 연도(${y}년)가 정상 범위(${minYear}~${maxYear})를 벗어났어요.` };
+    }
+    return { skewed: false, year: y, reason: `기기 날짜(${this.formatKR(nowDate)}) 정상 범위.` };
+  },
+  checkRuleFreshness(lastVerifiedStr, nowDate, staleAfterDays = 90) {
+    const v = this.parseDate(lastVerifiedStr);
+    if (!v) return { status: 'STALE', ageDays: 999 };
+    const age = this.calcDaysBetween(v, nowDate);
+    return { status: age > staleAfterDays || age < -30 ? 'STALE' : 'OK', ageDays: age };
+  },
+  evaluateActiveCaseRuleDiff(caseRuleVersion, latestRuleVersion) {
+    const c = caseRuleVersion || '3.0.0';
+    const l = latestRuleVersion || '3.0.0';
+    if (c === l) {
+      return { changed: false, status: 'OK', message: `진행 중 사건 규칙(v${c})과 최신 규칙(v${l})이 같아요.` };
+    }
+    return {
+      changed: true,
+      status: 'HOLD',
+      message: `규칙이 변경되었어요(사건 저장 v${c} → 최신 v${l}). 기존 사건은 덮어쓰지 않으며 구법/신법 병기 및 부칙 소급 여부 확인(HOLD)이 필요해요.`
+    };
+  }
+};
+
+/* ---------- Scenarios (8 Types) ---------- */
+const SCENARIOS = [
+  { id: 'deposit', icon: '🏠', title: '전세·월세 보증금', sub: '대항력 상실 주의', route: ['내용증명 발송', '임차권등기명령 먼저 신청', '지급명령 또는 보증금 반환 소송', '경매·강제집행'], urgentNote: '전세 보증금을 못 받은 상태에서 이사·전출하면 대항력이 사라져요! 반드시 임차권등기명령 완료 후 이사하세요(#11).' },
+  { id: 'loan', icon: '💸', title: '빌려준 돈·미수금', sub: '차용증·이체내역', route: ['내용증명(최고) — 6개월 내 소제기', '지급명령 신청(저렴·빠름)', '이의신청 시 소액심판/민사소송', '재산명시·압류'], urgentNote: '내용증명(최고)만으로는 소멸시효가 영구 중단되지 않아요. 6개월 안에 반드시 소송·지급명령을 신청하세요(#60).' },
+  { id: 'labor', icon: '👷', title: '임금체불·부당해고', sub: '노동청·노동위', route: ['고용노동부 진정(체불금품확인원)', '부당해고는 해고일로부터 3개월 내 구제신청', '대한법률구조공단(132) 무료 지원 검토', '민사소송·압류'], urgentNote: '부당해고 구제신청은 해고된 날부터 3개월(불변기한) 안에 노동위원회에 내야 해요(#89).' },
+  { id: 'damage', icon: '🩹', title: '손해배상·폭행·사기', sub: '합의·민사 청구', route: ['진단서·수사자료·영수증 확보', '합의 독소조항 점검 후 조정 시도', '민사 손해배상 청구(소액/단독)', '강제집행'], urgentNote: '불법행위 손해배상은 손해와 가해자를 안 날부터 3년(또는 불법행위일로부터 10년) 소멸시효를 확인하세요.' },
+  { id: 'family', icon: '👨‍👩‍👧', title: '상속·양육비·가사', sub: '3개월 기한 주의', route: ['가족관계증명서·재산조회', '상속포기·한정승인은 안 날로부터 3개월 내', '양육비 이행명령·감치 등 가정법원 절차', '가정폭력 시 비밀보호 모드 켜기'], urgentNote: '사망·빚 상속을 알게 된 날부터 3개월 안에 상속포기·한정승인을 하지 않으면 단순승인(빚까지 상속)돼요(#90).' },
+  { id: 'consumer', icon: '🛒', title: '중고거래·소비자 분쟁', sub: '환불·누수·하자', route: ['한국소비자원(1372) 피해구제 신청', '판매자 정보 확보·내용증명', '지급명령 또는 소액사건심판', '집행'], urgentNote: '채팅 캡처는 날짜·계정 ID·계좌번호가 함께 보이게 원본 그대로 보관하세요.' },
+  { id: 'commercial', icon: '🏢', title: '상가임대차·권리금', sub: '상사 6%·권리금', route: ['내용증명 및 원상회복·권리금 증거 확보', '상가임대차분쟁조정위원회', '민사소송(상사 6% 이율 검토)', '집행'], urgentNote: '상가 권리금 회수방해 손해배상은 임대차 종료일로부터 3년 이내 행사해야 해요.' },
+  { id: 'defense', icon: '🛡️', title: '고소·소장을 받았어요', sub: '피고 방어 전용', route: ['송달일 즉시 입력(2주/30일 타이머)', '답변서 또는 이의신청서 초안 작성', '상대방 AI 가짜 판례 점검', '기일 불출석 금지'], urgentNote: '지급명령·이행권고·화해권고결정은 14일 안에 이의신청하지 않으면 그대로 확정돼요(#16, #18, #47).' }
+];
+
+const DOC_CENTER = [
+  { name: '주민등록초본 / 등본', where: '정부24', url: 'https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13100000015', tip: '과거 주소 변동 사항 포함 체크 (상대방 보정용 시 법원 보정명령서 첨부)' },
+  { name: '부동산 등기부등본', where: '인터넷등기소', url: 'https://www.iros.go.kr/', tip: '말소사항 포함 발급 · 근저당/가압류 여부 확인' },
+  { name: '체불금품확인원 (임금체불)', where: '고용노동부 노동포털(1350)', url: 'https://labor.moel.go.kr/', tip: '체불 사업주·근로기간·미지급 임금 합계 기재 확인' },
+  { name: '내용증명 온라인 발송', where: '인터넷우체국', url: 'https://service.epost.go.kr/', tip: '배달증명 옵션 함께 선택하면 송달일 증거가 깔끔해요' },
+  { name: '전자소송 접수·답변서 제출', where: '대법원 전자소송포털', url: 'https://ecfs.scourt.go.kr/psp/index.on?m=PSPH01M01', tip: 'PDF/이미지 용량 제한 확인 · 사건번호 정확히 입력' },
+  { name: '무료 법률구조 상담 (132)', where: '대한법률구조공단', url: 'https://www.klac.or.kr/', tip: '방문 전 신분증·관련 증거 사본 준비' }
+];
+
+const DICTIONARY = [
+  { t: '소장', d: '소송을 시작하며 법원에 내는 첫 번째 요청서예요.' },
+  { t: '원고 / 피고', d: '소송을 건 사람이 원고, 소송을 당한 사람이 피고예요.' },
+  { t: '송달', d: '법원이 공식 서류를 상대방이나 나에게 전달하는 절차예요.' },
+  { t: '지급명령', d: '재판정에 가지 않고 서류만으로 돈을 받게 해 주는 빠르고 싼 절차예요.' },
+  { t: '이의신청 (14일)', d: '지급명령·화해권고·이행권고결정에 "동의 못 해요"라고 2주 안에 알리는 거예요.' },
+  { t: '보정명령', d: '법원이 "서류에 빠진 내용이나 주소를 고쳐서 다시 내세요"라고 보내는 안내예요.' },
+  { t: '대항력', d: '집주인이 바뀌어도 "나는 여기서 살 권리와 보증금 받을 권리가 있다"고 맞설 힘이에요.' },
+  { t: '임차권등기명령', d: '보증금을 못 받고 이사할 때 대항력을 지키기 위해 등기부에 내 권리를 적어 두는 거예요.' },
+  { t: '소멸시효', d: '일정 기간 권리를 쓰지 않으면 법적으로 받기 어려워지는 유효기간이에요.' },
+  { t: '최고', d: '상대방에게 "돈을 갚으세요"라고 알리는 것(보통 내용증명)이에요. 6개월 내 소제기를 해야 해요.' },
+  { t: '집행문', d: '판결문으로 실제 통장이나 재산을 압류할 수 있게 법원이 찍어 주는 허가 도장이에요.' },
+  { t: '확정증명', d: '이 판결이 더 이상 바뀔 수 없이 끝났다는 법원 확인서예요.' },
+  { t: '갑 / 을 제N호증', d: '원고가 내는 증거는 갑 제1호증, 피고가 내는 증거는 을 제1호증처럼 번호를 붙여요.' },
+  { t: '청구취지 변경', d: '소송을 취소(취하)하지 않고, 진행 중인 사건에서 받을 돈이나 요구를 고치는 거예요.' },
+  { t: '가압류', d: '판결 나기 전에 상대방이 재산을 몰래 빼돌리지 못하게 미리 묶어 두는 거예요.' },
+  { t: '제소명령', d: '가압류만 걸어 두고 소송을 안 내면 법원이 "빨리 소장을 내세요"라고 명령하는 거예요.' }
+];
+
+const DRAFT_TYPES = [
+  { id: 'demand', label: '내용증명' },
+  { id: 'order', label: '지급명령 신청서' },
+  { id: 'complaint', label: '소장 초안' },
+  { id: 'answer', label: '답변서' },
+  { id: 'brief', label: '준비서면' },
+  { id: 'evidence_desc', label: '증거설명서' },
+  { id: 'asset', label: '재산명시 신청서' }
+];
+
+const ENFORCE_STEPS = [
+  { id: 'e1', title: '1. 송달증명원 발급', desc: '판결문·지급명령이 상대방에게 제대로 도착했다는 증명서예요.' },
+  { id: 'e2', title: '2. 확정증명원 발급', desc: '상대방이 항소/이의신청을 안 해서 그대로 끝났다는 증명서예요.' },
+  { id: 'e3', title: '3. 집행문 부여 신청', desc: '실제 압류를 시작할 수 있게 법원 도장을 받는 절차예요.' },
+  { id: 'e4', title: '4. 재산명시 또는 채권압류·추심명령', desc: '상대방 은행 계좌·급여(월 250만 원 초과분)·부동산에 압류를 신청해요.' },
+  { id: 'e5', title: '5. 추심신고 (돈 받은 후)', desc: '실제로 돈을 회수했다면 법원에 회수 금액을 신고해 마무리해요.' }
+];
+
+/* ---------- IndexedDB Storage Wrapper + Fallback ---------- */
+const DB_NAME = 'SoloLawShieldV3DB';
+const DB_STORE = 'appState';
+const LS_KEY = 'soloLawV3State';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbSet(key, value) {
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).put(value, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (e) {
+    return false;
+  }
+}
+
+async function idbGet(key) {
+  try {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function idbClear() {
+  try {
+    const db = await openDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).clear();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) {
+    return false;
+  }
+}
+
+/* ---------- App State ---------- */
+function defaultState() {
+  return {
+    ruleVersion: RULES_MANIFEST_DEFAULT.rules_version,
+    step: 1,
+    scenario: 'deposit',
+    urgent: '',
+    bigFont: false,
+    privacyMode: false,
+    publicPcMode: false,
+    manualAnchorDate: '',
+    lawApiOc: '',
+    party: {
+      plaintiff: '', defendant: '', pAddr: '', dAddr: '', pPhone: '',
+      court: '', amount: '', caseNo: '', eventDate: '', servedDate: '',
+      demandDate: '', auctionEnd: '', summary: ''
+    },
+    evidence: [],
+    enforceChecks: {},
+    activeDraft: 'demand',
+    maskDraft: false
+  };
+}
+
+let state = defaultState();
+let storageModeLabel = 'IndexedDB';
+
+async function loadAppState() {
+  let saved = await idbGet('current');
+  if (!saved) {
+    try {
+      const lsV3 = localStorage.getItem(LS_KEY);
+      const lsV2 = localStorage.getItem('soloLawV2') || localStorage.getItem('soloLawShieldV2');
+      if (lsV3) { saved = JSON.parse(lsV3); storageModeLabel = 'localStorage(자동 이전)'; }
+      else if (lsV2) {
+        const old = JSON.parse(lsV2);
+        saved = Object.assign(defaultState(), { party: Object.assign(defaultState().party, old.party || {}), scenario: old.scenario || 'deposit' });
+        storageModeLabel = 'v2에서 자동 마이그레이션됨';
+      }
+    } catch (e) {}
+  }
+  if (saved) {
+    state = Object.assign(defaultState(), saved);
+    state.party = Object.assign(defaultState().party, saved.party || {});
+  }
+  updateStorageBadge();
+}
+
+function saveAppState() {
+  if (state.publicPcMode) {
+    updateStorageBadge();
+    return;
+  }
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+  idbSet('current', state).then(ok => {
+    storageModeLabel = ok ? 'IndexedDB 우선' : 'localStorage 백업';
+    updateStorageBadge();
+  });
+}
+
+function updateStorageBadge() {
+  const el = document.getElementById('storageBadge');
+  if (!el) return;
+  el.textContent = state.publicPcMode
+    ? '저장: 꺼짐 (공용 PC 모드)'
+    : `저장: 내 기기(${storageModeLabel})`;
+}
+
+/* ---------- Utilities ---------- */
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+function fmtMoney(v) {
+  const n = Math.round(Number(v) || 0);
+  return n.toLocaleString('ko-KR') + '원';
+}
+function getAnchorDate() {
+  const m = SoloLawEngine.parseDate(state.manualAnchorDate);
+  return m || new Date();
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function toggleFold(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+function copyText(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('복사했어요!')).catch(() => fallbackCopy(txt));
+  } else fallbackCopy(txt);
+}
+function fallbackCopy(txt) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast('복사했어요!'); } catch (e) { showToast('직접 드래그해 복사해 주세요.'); }
+  ta.remove();
+}
+function speakText(txt) {
+  if (!window.speechSynthesis) { showToast('이 기기는 음성 읽어주기를 지원하지 않아요.'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(String(txt || '').slice(0, 600));
+  u.lang = 'ko-KR'; u.rate = 0.96;
+  speechSynthesis.speak(u);
+  showToast('소리 내어 읽고 있어요.');
+}
+function speakCurrentStep() {
+  const panel = document.querySelector('.step-panel.active');
+  if (panel) speakText(panel.innerText.replace(/\s+/g, ' ').slice(0, 400));
+}
+
+/* ---------- UI Controls ---------- */
+function toggleBigFont() {
+  state.bigFont = !state.bigFont;
+  document.body.classList.toggle('big-font', state.bigFont);
+  document.getElementById('btnBigFont').classList.toggle('active', state.bigFont);
+  saveAppState();
+}
+
+function setPrivacyMode(on) {
+  state.privacyMode = Boolean(on);
+  document.getElementById('chkPrivacyQuick').checked = state.privacyMode;
+  document.getElementById('chkPrivacyModal').checked = state.privacyMode;
+  document.getElementById('privacyBanner').classList.toggle('hidden', !state.privacyMode);
+  document.getElementById('btnSafety').classList.toggle('safe-active', state.privacyMode);
+  renderDraft();
+  saveAppState();
+  showToast(state.privacyMode ? '비밀보호 모드를 켰어요.' : '비밀보호 모드를 껐어요.');
+}
+
+function setPublicPcMode(on) {
+  state.publicPcMode = Boolean(on);
+  document.getElementById('chkPublicPc').checked = state.publicPcMode;
+  updateStorageBadge();
+  showToast(state.publicPcMode ? '공용 PC 모드 켜짐 (새 저장 중지)' : '공용 PC 모드 꺼짐');
+}
+
+async function wipeAllData() {
+  await idbClear();
+  try { localStorage.removeItem(LS_KEY); localStorage.removeItem('soloLawV2'); } catch (e) {}
+  state = defaultState();
+  document.body.classList.remove('big-font');
+  hydrateInputs();
+  renderAll();
+  closeModal('safetyModal');
+  showToast('모든 데이터를 완전히 삭제했어요.');
+}
+
+function setManualAnchor(val) {
+  state.manualAnchorDate = val || '';
+  checkClockAndRules();
+  renderDeadlines();
+  saveAppState();
+}
+
+function openDictModal() { document.getElementById('dictModal').classList.add('open'); renderDict(); }
+function openSafetyModal(tab) {
+  document.getElementById('safetyModal').classList.add('open');
+  if (tab) switchSafetyTab(tab);
+  checkClockAndRules();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function switchSafetyTab(tab) {
+  document.querySelectorAll('[data-mtab]').forEach(b => b.classList.toggle('active', b.dataset.mtab === tab));
+  document.querySelectorAll('.mtab-panel').forEach(p => p.style.display = p.id === 'mtab-' + tab ? 'block' : 'none');
+}
+
+/* ---------- Navigation Rail ---------- */
+const RAIL_LABELS = ['상황', '길찾기', '서류', '날짜·금액', '증거·위험', '서식 작성', '법정 준비', '집행·보호'];
+function renderRail() {
+  const rail = document.getElementById('stepRail');
+  rail.innerHTML = RAIL_LABELS.map((label, idx) => {
+    const n = idx + 1;
+    const cls = n === state.step ? 'rail-btn active' : (n < state.step ? 'rail-btn done' : 'rail-btn');
+    return `<button type="button" class="${cls}" onclick="goStep(${n})"><span class="num">${n}</span><span class="rail-label">${label}</span></button>`;
+  }).join('');
+}
+function goStep(n) {
+  state.step = n;
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.toggle('active', p.id === 'step-' + n));
+  renderRail();
+  if (n === 2) { renderRoute(); updateBreakEven(); }
+  if (n === 4) { renderDeadlines(); updateInterest(); }
+  if (n === 5) { renderEvidence(); analyzeOpponentText(); }
+  if (n === 6) { renderDraftTabs(); renderDraft(); }
+  if (n === 7) { document.getElementById('speechCard').textContent = buildSpeech(); }
+  if (n === 8) { renderEnforceList(); updateLivingExpense(); }
+  saveAppState();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- Step 1 ---------- */
+function renderScenarios() {
+  document.getElementById('scenarioGrid').innerHTML = SCENARIOS.map(s => `
+    <button type="button" class="choice-card ${state.scenario === s.id ? 'selected' : ''}" onclick="selectScenario('${s.id}')">
+      <span class="c-icon">${s.icon}</span>
+      <span class="c-title">${esc(s.title)}</span>
+      <span class="c-sub">${esc(s.sub)}</span>
+    </button>
+  `).join('');
+}
+function selectScenario(id) {
+  state.scenario = id;
+  renderScenarios();
+  renderRoute();
+  renderDeadlines();
+  saveAppState();
+  showToast('선택한 상황에 맞춰 안내를 준비했어요.');
+}
+function selectUrgent(u) {
+  state.urgent = u;
+  document.querySelectorAll('[data-urgent]').forEach(el => el.classList.toggle('selected', el.dataset.urgent === u));
+  const box = document.getElementById('urgentAdviceBox');
+  const map = {
+    payment_order: '<strong>지급명령·이행권고·화해권고결정 (2주 불변기간):</strong> 서류 받은 날 다음 날부터 14일 안에 이의신청서를 꼭 제출하세요. 4단계에 [법원 서류 받은 날]을 넣으면 마감일을 바로 알려드려요.',
+    correction: '<strong>보정명령·주소보정:</strong> 법원이 정한 기간(보통 7~14일) 안에 못 고치면 각하될 수 있어요. 초본이 필요하면 3단계 정부24 안내를 확인하세요.',
+    provisional: '<strong>가압류 본안 제소명령:</strong> 정해진 기간 안에 본안 소장을 내지 않으면 가압류가 취소돼요. 즉시 6단계 [소장 초안]을 준비하세요.',
+    lawsuit: '<strong>소장 부본 수령 (30일 원칙):</strong> 받은 날 다음 날부터 30일 안에 답변서를 내면 안전해요. 6단계 [답변서] 탭을 활용해 보세요.'
+  };
+  box.innerHTML = map[u] || '';
+  box.style.display = u ? 'block' : 'none';
+  saveAppState();
+}
+
+/* ---------- Step 2 ---------- */
+function renderRoute() {
+  const sc = SCENARIOS.find(s => s.id === state.scenario) || SCENARIOS[0];
+  document.getElementById('routeRecommend').innerHTML = `
+    <div class="callout callout-ok"><strong>${sc.icon} ${esc(sc.title)} 추천 순서:</strong> ${sc.route.map((r, i) => `${i + 1}. ${esc(r)}`).join(' → ')}</div>
+    <div class="callout callout-danger"><strong>핵심 함정 주의:</strong> ${esc(sc.urgentNote)}</div>
+  `;
+}
+function autoEstimateFees() {
+  const claim = Number(document.getElementById('beClaim').value) || Number(state.party.amount) || 3000000;
+  // 간이 참고용 전자소송 인지대(10% 할인 반영 근사치)
+  let baseStamp = claim <= 10000000 ? claim * 0.005 : claim * 0.0045 + 5000;
+  baseStamp = Math.max(1000, Math.round((baseStamp * 0.9) / 100) * 100);
+  document.getElementById('beStamp').value = baseStamp;
+  document.getElementById('beService').value = claim <= 30000000 ? 55000 : 110000;
+  updateBreakEven();
+}
+function updateBreakEven() {
+  const res = SoloLawEngine.calcLitigationBreakEven(
+    document.getElementById('beClaim').value,
+    document.getElementById('beStamp').value,
+    document.getElementById('beService').value,
+    document.getElementById('beCollect').value
+  );
+  const verdictText = res.verdict === 'OK' ? '소송 실익 있음 (OK)' : res.verdict === 'CAUTION' ? '비용 비중 높음 (주의)' : '실익 낮음 (조정·132 검토)';
+  const cls = res.verdict === 'OK' ? 'var(--ok)' : res.verdict === 'CAUTION' ? 'var(--warn)' : 'var(--danger)';
+  document.getElementById('breakEvenResult').innerHTML = `
+    <div class="kpi"><div class="k-label">예상 총 비용</div><div class="k-val">${fmtMoney(res.totalCost)}</div></div>
+    <div class="kpi"><div class="k-label">비용 빼고 남는 돈</div><div class="k-val">${fmtMoney(res.netGain)}</div></div>
+    <div class="kpi"><div class="k-label">실익 판정 (비용률 ${res.ratioPct}%)</div><div class="k-val" style="color:${cls}">${verdictText}</div></div>
+  `;
+}
+
+/* ---------- Step 3 ---------- */
+function renderDocCenter() {
+  document.getElementById('docCenterList').innerHTML = DOC_CENTER.map(d => `
+    <div class="toggle-row" style="align-items:flex-start;">
+      <div>
+        <strong>${esc(d.name)} <span class="badge badge-ok">${esc(d.where)}</span></strong>
+        <span>${esc(d.tip)}</span>
+      </div>
+      <a class="btn btn-soft btn-sm" href="${d.url}" target="_blank" rel="noopener" style="white-space:nowrap;">공식 열기</a>
+    </div>
+  `).join('');
+}
+
+/* ---------- Step 4 ---------- */
+function hydrateInputs() {
+  const p = state.party;
+  const map = {
+    inPlaintiff: p.plaintiff, inDefendant: p.defendant, inPAddr: p.pAddr, inDAddr: p.dAddr,
+    inPPhone: p.pPhone, inCourt: p.court, inAmount: p.amount, inCaseNo: p.caseNo,
+    inEventDate: p.eventDate, inServedDate: p.servedDate, inDemandDate: p.demandDate,
+    inAuctionEnd: p.auctionEnd, inSummary: p.summary
+  };
+  for (const [id, val] of Object.entries(map)) {
+    const el = document.getElementById(id);
+    if (el) el.value = val || '';
+  }
+  document.getElementById('chkPrivacyQuick').checked = state.privacyMode;
+  document.getElementById('chkPrivacyModal').checked = state.privacyMode;
+  document.getElementById('chkPublicPc').checked = state.publicPcMode;
+  document.getElementById('chkMaskDraft').checked = state.maskDraft;
+  document.getElementById('manualAnchorDate').value = state.manualAnchorDate || '';
+  document.getElementById('lawApiOc').value = state.lawApiOc || '';
+  document.getElementById('intStart').value = p.eventDate || SoloLawEngine.formatISO(new Date(getAnchorDate().getFullYear(), getAnchorDate().getMonth() - 3, getAnchorDate().getDate()));
+  document.getElementById('intEnd').value = SoloLawEngine.formatISO(getAnchorDate());
+  document.body.classList.toggle('big-font', state.bigFont);
+  document.getElementById('btnBigFont').classList.toggle('active', state.bigFont);
+  document.getElementById('privacyBanner').classList.toggle('hidden', !state.privacyMode);
+  document.getElementById('btnSafety').classList.toggle('safe-active', state.privacyMode);
+}
+
+function syncPartyFields() {
+  state.party = {
+    plaintiff: document.getElementById('inPlaintiff').value.trim(),
+    defendant: document.getElementById('inDefendant').value.trim(),
+    pAddr: document.getElementById('inPAddr').value.trim(),
+    dAddr: document.getElementById('inDAddr').value.trim(),
+    pPhone: document.getElementById('inPPhone').value.trim(),
+    court: document.getElementById('inCourt').value.trim(),
+    amount: document.getElementById('inAmount').value.trim(),
+    caseNo: document.getElementById('inCaseNo').value.trim(),
+    eventDate: document.getElementById('inEventDate').value,
+    servedDate: document.getElementById('inServedDate').value,
+    demandDate: document.getElementById('inDemandDate').value,
+    auctionEnd: document.getElementById('inAuctionEnd').value,
+    summary: document.getElementById('inSummary').value
+  };
+  if (state.party.eventDate) document.getElementById('intStart').value = state.party.eventDate;
+  renderDeadlines();
+  updateInterest();
+  saveAppState();
+}
+
+function renderDeadlines() {
+  const anchor = getAnchorDate();
+  const p = state.party;
+  const items = [];
+  if (p.servedDate) {
+    const d14 = SoloLawEngine.addDaysWeekend(p.servedDate, 14);
+    const d30 = SoloLawEngine.addDaysWeekend(p.servedDate, 30);
+    items.push({ label: '지급명령·이행권고·화해권고 2주 이의 (#16/#18/#47)', date: d14, urgent: true });
+    items.push({ label: '소장 부본 답변서 30일 기한', date: d30, urgent: false });
+  }
+  if (p.demandDate) {
+    const m6 = SoloLawEngine.calcMonthsLater(p.demandDate, 6);
+    items.push({ label: '내용증명(최고) 후 6개월 내 소제기 (#60)', date: m6, urgent: true });
+  }
+  if (p.eventDate && state.scenario === 'labor') {
+    const m3 = SoloLawEngine.calcMonthsLater(p.eventDate, 3);
+    items.push({ label: '부당해고 구제신청 3개월 불변기한 (#89)', date: m3, urgent: true });
+  }
+  if (p.eventDate && state.scenario === 'family') {
+    const m3 = SoloLawEngine.calcMonthsLater(p.eventDate, 3);
+    items.push({ label: '상속포기·한정승인 3개월 기한 (#90)', date: m3, urgent: true });
+  }
+  if (p.auctionEnd) {
+    const ae = SoloLawEngine.parseDate(p.auctionEnd);
+    items.push({ label: '경매 배당요구종기 (#73)', date: ae, urgent: true });
+  }
+
+  const box = document.getElementById('deadlineCards');
+  if (!items.length) {
+    box.innerHTML = `<div class="callout callout-info" style="grid-column:1/-1;">위 날짜(송달일·내용증명일·사건발생일 등)를 입력하면 D-Day가 자동으로 계산돼요.</div>`;
+  } else {
+    box.innerHTML = items.map(it => {
+      const diff = SoloLawEngine.calcDaysBetween(anchor, it.date);
+      const badge = diff < 0 ? `<span class="badge badge-p0">기한 경과 (${Math.abs(diff)}일 전)</span>`
+        : diff <= 7 ? `<span class="badge badge-p0">D-${diff} 긴급</span>`
+        : `<span class="badge badge-ok">D-${diff}</span>`;
+      return `<div class="kpi"><div class="k-label">${esc(it.label)}</div><div class="k-val">${SoloLawEngine.formatKR(it.date)} ${badge}</div></div>`;
+    }).join('');
+  }
+  const sc = SCENARIOS.find(s => s.id === state.scenario);
+  document.getElementById('scenarioCriticalWarning').innerHTML = sc
+    ? `<div class="callout callout-warn" style="margin-top:10px;"><strong>${sc.icon} 꼭 챙기세요:</strong> ${esc(sc.urgentNote)}</div>` : '';
+}
+
+function updateInterest() {
+  const res = SoloLawEngine.calcDelayInterest(
+    state.party.amount || document.getElementById('inAmount').value,
+    document.getElementById('intStart').value,
+    state.party.servedDate,
+    document.getElementById('intEnd').value,
+    document.getElementById('rateType').value
+  );
+  document.getElementById('interestResult').innerHTML = `
+    <div class="kpi"><div class="k-label">송달 전 이자 (${res.preRate}%, ${res.preDays}일)</div><div class="k-val">${fmtMoney(res.preInterest)}</div></div>
+    <div class="kpi"><div class="k-label">송달 후 이자 (${res.postRate}%, ${res.postDays}일)</div><div class="k-val">${fmtMoney(res.postInterest)}</div></div>
+    <div class="kpi"><div class="k-label">합계 (원금 + 지연손해금)</div><div class="k-val" style="color:var(--primary)">${fmtMoney(res.totalAmount)}</div></div>
+  `;
+}
+
+function exportAllICS() {
+  const p = state.party;
+  const target = p.servedDate ? SoloLawEngine.addDaysWeekend(p.servedDate, 14) : null;
+  if (!target) { showToast('먼저 4단계에서 [법원 서류 받은 날]을 입력해 주세요.'); return; }
+  const ymd = d => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SoloLawShield//v3//KO',
+    'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${ymd(target)}`, `SUMMARY:[법원 기한] 이의신청 2주 마감 확인`,
+    'DESCRIPTION:내 편 소송 도우미 v3.0 자동 생성 알림', 'END:VEVENT', 'END:VCALENDAR'
+  ].join('\r\n');
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = '소송_중요기한.ics'; a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('캘린더 파일(.ics)을 저장했어요.');
+}
+
+/* ---------- Step 5: Evidence & Opponent Check ---------- */
+function addEvidence() {
+  const role = document.getElementById('evRole').value;
+  const title = document.getElementById('evTitle').value.trim() || '증거 자료';
+  const file = document.getElementById('evFile').files[0];
+  const nextNum = state.evidence.filter(e => e.role === role).length + 1;
+  const finish = (thumb) => {
+    state.evidence.push({ id: Date.now(), role, num: nextNum, title, thumb });
+    document.getElementById('evTitle').value = '';
+    document.getElementById('evFile').value = '';
+    renderEvidence();
+    saveAppState();
+    showToast(`${role} 제${nextNum}호증으로 등록했어요.`);
+  };
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = e => finish(e.target.result);
+    reader.readAsDataURL(file);
+  } else finish('');
+}
+function removeEvidence(id) {
+  state.evidence = state.evidence.filter(e => e.id !== id);
+  // 번호 자동 재정렬
+  ['갑', '을'].forEach(role => {
+    let i = 1;
+    state.evidence.filter(e => e.role === role).forEach(e => { e.num = i++; });
+  });
+  renderEvidence();
+  saveAppState();
+}
+function renderEvidence() {
+  const list = document.getElementById('evList');
+  if (!state.evidence.length) {
+    list.innerHTML = `<div class="sub-text">아직 등록된 증거가 없어요. 계약서·이체확인증·대화 캡처부터 넣어 보세요.</div>`;
+  } else {
+    list.innerHTML = state.evidence.map(e => `
+      <div class="ev-item">
+        ${e.thumb ? `<img class="ev-thumb" src="${e.thumb}" alt="${esc(e.title)}">` : `<div class="ev-thumb">📄</div>`}
+        <div class="ev-meta">
+          <div class="ev-num">${e.role} 제${e.num}호증</div>
+          <div>${esc(e.title)}</div>
+        </div>
+        <button class="btn btn-soft btn-sm" type="button" onclick="removeEvidence(${e.id})">삭제</button>
+      </div>
+    `).join('');
+  }
+  const score = Math.min(100, (state.party.plaintiff ? 15 : 0) + (state.party.amount ? 15 : 0) + (state.party.eventDate ? 15 : 0) + (state.party.summary.length >= 10 ? 15 : 0) + Math.min(40, state.evidence.length * 10));
+  document.getElementById('scoreText').textContent = `${score}점`;
+  document.getElementById('scoreFill').style.width = `${score}%`;
+}
+
+function maskOpponentField() {
+  const el = document.getElementById('opponentText');
+  el.value = SoloLawEngine.maskSensitiveData(el.value);
+  analyzeOpponentText();
+  showToast('개인정보 패턴을 자동으로 가렸어요.');
+}
+
+function analyzeOpponentText() {
+  const txt = document.getElementById('opponentText').value;
+  checkCrisisAndRender(txt);
+  const box = document.getElementById('opponentAnalysis');
+  if (!txt.trim()) { box.innerHTML = ''; return; }
+  const san = SoloLawEngine.sanitizeUntrustedData(txt);
+  const fake = SoloLawEngine.detectFakePrecedentSignals(txt, getAnchorDate().getFullYear());
+  const emo = ['미친', '사기꾼', '죽일', '복수', '쓰레기', '나쁜놈', '협박'].filter(w => txt.includes(w));
+  let html = '';
+  if (san.isSuspicious) {
+    html += `<div class="callout callout-danger"><strong>프롬프트 인젝션 의심 차단 (<code>UNTRUSTED_DATA</code>):</strong> 앱 규칙을 무시하려는 문장이 감지되어 단순 텍스트로만 격리 처리했어요.</div>`;
+  }
+  if (fake.warnings.length) {
+    html += `<div class="callout callout-hold"><strong>🕵️ AI 가짜 판례 의심 점검 (#101):</strong><br>${fake.warnings.map(w => `• ${esc(w)}`).join('<br>')}</div>`;
+  }
+  if (emo.length) {
+    html += `<div class="callout callout-warn"><strong>감정적 표현 감지:</strong> (${emo.join(', ')}) — 법원 서면에는 감정 대신 날짜·금액·사실만 적어야 유리해요.</div>`;
+  }
+  if (!san.isSuspicious && !fake.warnings.length && !emo.length) {
+    html += `<div class="callout callout-ok">특이한 인젝션·가짜 판례 패턴이 발견되지 않았어요. 실제 판례 인용 시에는 대법원·국가법령정보센터에서 직접 원문을 확인하세요.</div>`;
+  }
+  box.innerHTML = html;
+}
+
+/* ---------- Step 6: 7 Drafts ---------- */
+function renderDraftTabs() {
+  document.getElementById('draftTabs').innerHTML = DRAFT_TYPES.map(t =>
+    `<button type="button" class="pill ${state.activeDraft === t.id ? 'active' : ''}" onclick="selectDraft('${t.id}')">${esc(t.label)}</button>`
+  ).join('');
+}
+function selectDraft(id) {
+  state.activeDraft = id;
+  renderDraftTabs();
+  renderDraft();
+  saveAppState();
+}
+function buildDraftText(type) {
+  const p = state.party;
+  const pn = p.plaintiff || '[확인 필요: 원고 이름]';
+  const dn = p.defendant || '[확인 필요: 피고 이름]';
+  const pa = state.privacyMode ? '[비밀보호 모드: 주소 비공개·열람제한 신청 — 송달장소 별도 지정]' : (p.pAddr || '[확인 필요: 내 주소]');
+  const da = p.dAddr || '[확인 필요: 상대방 주소]';
+  const ph = state.privacyMode ? '[비밀보호 모드: 연락처 비공개]' : (p.pPhone || '[확인 필요: 연락처]');
+  const ct = p.court || '[확인 필요: 관할 법원]';
+  const amt = p.amount ? fmtMoney(p.amount) : '[확인 필요: 청구금액]';
+  const cn = p.caseNo || '[확인 필요: 사건번호]';
+  const ed = p.eventDate || '[확인 필요: 사건 날짜]';
+  const sum = p.summary || '[확인 필요: 사실관계 요약]';
+  const evText = state.evidence.length
+    ? state.evidence.map(e => `- ${e.role} 제${e.num}호증: ${e.title}`).join('\n')
+    : '- [확인 필요: 첨부할 증거 목록]';
+
+  const headerPrivacy = state.privacyMode
+    ? '★ [비밀보호·열람제한·주소비공개 신청 사건 — 피해자 보호를 위해 상대방 송달 시 주소 가림 확인 필요]\n\n'
+    : '';
+
+  const bodies = {
+    demand: `${headerPrivacy}[내용증명 초안]\n\n발신인: ${pn} (${pa} / ${ph})\n수신인: ${dn} (${da})\n\n제목: 금 ${amt} 지급 요청(최고)의 건\n\n1. 사실관계: ${ed}경 발생한 다음 사항에 대하여 알려드립니다.\n   ${sum}\n2. 요청사항: 본 서면 수령 후 [확인 필요: 7일/14일] 이내에 금 ${amt}을(를) 지정 계좌([확인 필요: 은행·계좌번호])로 지급하여 주시기 바랍니다.\n3. 기한 내 이행되지 않을 경우 지급명령·민사소송 등 법적 절차를 진행할 수 있음을 알려드립니다.\n\n※ 이 문서는 초안이며 제출 전 반드시 내용을 확인하세요.`,
+    order: `${headerPrivacy}[지급명령 신청서 초안]\n관할법원: ${ct} 귀중\n\n채권자: ${pn} (${pa})\n채무자: ${dn} (${da})\n\n청구금액: 금 ${amt} 및 이에 대한 지연손해금\n청구원인:\n${sum}\n\n첨부서류(예시):\n${evText}`,
+    complaint: `${headerPrivacy}[소장 초안]\n${ct} 귀중\n\n원고: ${pn} (${pa} / ${ph})\n피고: ${dn} (${da})\n\n청구취지:\n1. 피고는 원고에게 금 ${amt} 및 이에 대하여 ${ed}부터 소장 부본 송달일까지 연 [확인 필요: 5% 또는 6%], 그 다음 날부터 다 갚는 날까지 연 12%의 비율로 계산한 돈을 지급하라.\n2. 소송비용은 피고의 부담으로 한다.\n\n청구원인:\n${sum}\n\n입증방법:\n${evText}`,
+    answer: `${headerPrivacy}[답변서 초안]\n사건번호: ${cn}\n${ct} 귀중\n\n원고: ${dn}\n피고: ${pn} (${pa})\n\n1. 청구취지에 대한 답변: 원고의 청구를 기각한다. 소송비용은 원고의 부담으로 한다.\n2. 청구원인에 대한 답변: [확인 필요: 인정하는 사실과 다투는 사실을 나눠 적으세요]\n   ${sum}\n\n입증방법:\n${evText}`,
+    brief: `${headerPrivacy}[준비서면 초안]\n사건번호: ${cn}\n${ct} 귀중\n\n당사자: ${pn} (상대방: ${dn})\n\n1. 주장 정리:\n${sum}\n\n2. 증거 설명:\n${evText}`,
+    evidence_desc: `${headerPrivacy}[증거설명서 초안]\n사건번호: ${cn}\n${ct} 귀중\n\n제출인: ${pn}\n\n${evText}\n\n입증취지: 위 각 증거는 ${ed}경 사실관계를 입증하기 위한 자료입니다.`,
+    asset: `${headerPrivacy}[재산명시 신청서 초안]\n${ct} 귀중\n\n채권자: ${pn} (${pa})\n채무자: ${dn} (${da})\n집행권원: ${cn} [확인 필요: 판결문/지급명령 정본]\n청구금액: 금 ${amt}\n\n신청취지: 채무자는 재산관계를 명시한 재산목록을 제출하라는 결정을 구합니다.`
+  };
+  let out = bodies[type] || bodies.demand;
+  if (state.maskDraft) out = SoloLawEngine.maskSensitiveData(out);
+  return out;
+}
+function renderDraft() {
+  state.maskDraft = document.getElementById('chkMaskDraft').checked;
+  const raw = buildDraftText(state.activeDraft);
+  const safe = esc(raw).replace(/\[확인 필요:[^\]]*\]/g, m => `<span class="mark-u">${m}</span>`);
+  document.getElementById('draftPreview').innerHTML = safe;
+}
+function copyCurrentDraft() {
+  copyText(buildDraftText(state.activeDraft));
+}
+
+/* ---------- Step 7: 1-Minute Speech ---------- */
+function buildSpeech() {
+  const p = state.party;
+  return `존경하는 재판장님, ${p.plaintiff || '본인'}입니다.\n오늘 말씀드릴 핵심은 단 세 가지입니다.\n\n1. 언제·무슨 일이: ${p.eventDate || '[날짜]'}에 ${p.summary || '[사실관계 한 문장]'}\n2. 얼마를 요구하는지: ${p.amount ? fmtMoney(p.amount) : '[금액]'}입니다.\n3. 어떤 증거가 있는지: 총 ${state.evidence.length}건(${state.evidence.slice(0, 3).map(e => `${e.role} 제${e.num}호증`).join(', ') || '제출 예정'})을 준비했습니다.\n\n감사합니다.`;
+}
+
+/* ---------- Step 8: Enforcement & Living Expense ---------- */
+function renderEnforceList() {
+  document.getElementById('enforceList').innerHTML = ENFORCE_STEPS.map(st => {
+    const checked = Boolean(state.enforceChecks[st.id]);
+    return `<label class="chk-item ${checked ? 'checked' : ''}">
+      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleEnforce('${st.id}', this.checked)">
+      <div><strong>${esc(st.title)}</strong><div class="sub-text" style="margin:0;">${esc(st.desc)}</div></div>
+    </label>`;
+  }).join('');
+}
+function toggleEnforce(id, val) {
+  state.enforceChecks[id] = val;
+  renderEnforceList();
+  saveAppState();
+}
+function updateLivingExpense() {
+  const res = SoloLawEngine.calcLivingExpenseProtection(
+    document.getElementById('livIncome').value,
+    document.getElementById('livAttachDate').value
+  );
+  const cls = res.isPreReform ? 'callout-hold' : 'callout-ok';
+  document.getElementById('livingExpenseResult').innerHTML = `
+    <div class="grid-3" style="margin-top:10px;">
+      <div class="kpi"><div class="k-label">압류금지 기준액</div><div class="k-val">${fmtMoney(res.limit)}</div></div>
+      <div class="kpi"><div class="k-label">지켜지는 생계비</div><div class="k-val" style="color:var(--ok)">${fmtMoney(res.protectedAmt)}</div></div>
+      <div class="kpi"><div class="k-label">압류 가능 금액</div><div class="k-val">${fmtMoney(res.attachableAmt)}</div></div>
+    </div>
+    <div class="callout ${cls}" style="margin-top:10px;"><strong>[${res.status}]</strong> ${esc(res.note)}</div>
+  `;
+}
+
+/* ---------- Dictionary ---------- */
+function renderDict() {
+  const q = (document.getElementById('dictSearch').value || '').trim();
+  const filtered = q ? DICTIONARY.filter(x => x.t.includes(q) || x.d.includes(q)) : DICTIONARY;
+  document.getElementById('dictList').innerHTML = filtered.map(x => `
+    <div style="padding:10px 12px;border-radius:12px;background:var(--surface-tint);margin-bottom:6px;">
+      <strong>${esc(x.t)}</strong>
+      <div class="sub-text" style="margin:2px 0 0;">${esc(x.d)}</div>
+    </div>
+  `).join('') || `<div class="sub-text">찾는 단어가 없어요.</div>`;
+}
+
+/* ---------- Crisis, Clock, Rule Freshness, Update Gate ---------- */
+function checkCrisisAndRender(extraText = '') {
+  const combined = `${state.party.summary || ''} ${extraText}`;
+  const isCrisis = SoloLawEngine.detectCrisisKeywords(combined);
+  document.getElementById('crisisBanner').classList.toggle('hidden', !isCrisis);
+}
+
+function checkClockAndRules() {
+  const now = new Date();
+  const skew = SoloLawEngine.checkClockSkew(now);
+  const banner = document.getElementById('clockBanner');
+  banner.classList.toggle('hidden', !skew.skewed && !state.manualAnchorDate);
+  document.getElementById('clockBannerText').textContent = state.manualAnchorDate
+    ? `수동 기준 날짜 적용 중: ${state.manualAnchorDate}`
+    : skew.reason;
+
+  const anchor = getAnchorDate();
+  const fresh = SoloLawEngine.checkRuleFreshness(RULES_MANIFEST_DEFAULT.last_verified, anchor, RULES_V3_DEFAULT.stale_after_days);
+  const badge = document.getElementById('ruleStatusBadge');
+  badge.textContent = `v${RULES_MANIFEST_DEFAULT.rules_version} · ${fresh.status}`;
+  badge.classList.toggle('stale', fresh.status !== 'OK');
+
+  document.getElementById('footerRuleInfo').textContent = `v${RULES_MANIFEST_DEFAULT.rules_version} · ${RULES_MANIFEST_DEFAULT.last_verified} 검증 (${fresh.status})`;
+
+  const diag = document.getElementById('clockDiagBox');
+  if (diag) diag.innerHTML = `기기 현재 날짜: <strong>${SoloLawEngine.formatKR(now)}</strong> · 판정: <strong>${skew.skewed ? '오설정 의심(HOLD)' : '정상(OK)'}</strong>`;
+
+  const upBox = document.getElementById('updateStatusBox');
+  if (upBox) {
+    upBox.className = `callout ${fresh.status === 'OK' ? 'callout-ok' : 'callout-warn'}`;
+    upBox.innerHTML = `현재 규칙: <strong>v${RULES_MANIFEST_DEFAULT.rules_version}</strong> (${fresh.status}) · 최종 검증: ${RULES_MANIFEST_DEFAULT.last_verified}<br>SHA-256: <code style="word-break:break-all;font-size:0.8em;">${RULES_MANIFEST_DEFAULT.sha256}</code><br>AI 단독 자동 덮어쓰기: <strong>차단됨(4단계 PR 승인 게이트)</strong>`;
+  }
+
+  const diff = SoloLawEngine.evaluateActiveCaseRuleDiff(state.ruleVersion, RULES_MANIFEST_DEFAULT.rules_version);
+  const diffBox = document.getElementById('activeCaseDiffBox');
+  if (diffBox) diffBox.innerHTML = `<strong>진행 중 사건 보호 [${diff.status}]:</strong> ${esc(diff.message)}`;
+}
+
+async function checkRemoteManifest() {
+  const resEl = document.getElementById('remoteCheckResult');
+  resEl.style.display = 'block';
+  if (location.protocol === 'file:') {
+    resEl.innerHTML = '현재 파일 직접 열기(<code>file://</code>) 상태예요. 원격 <code>data/rules_manifest.json</code> 비교는 웹 서버/PWA 배포 환경에서 동작해요. 현재 내장 검증 해시로 안전하게 보호 중입니다.';
+    return;
+  }
+  try {
+    const r = await fetch('./data/rules_manifest.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const m = await r.json();
+    const match = m.sha256 === RULES_MANIFEST_DEFAULT.sha256;
+    resEl.innerHTML = match
+      ? `✅ 원격 매니페스트 해시 일치 (v${esc(m.rules_version)} · OK)`
+      : `⚠️ 새 규칙 후보 감지 (내장 v${RULES_MANIFEST_DEFAULT.rules_version} vs 원격 v${esc(m.rules_version)}). 자동 덮어쓰기를 차단하고 사람 확인(HOLD)을 기다립니다.`;
+  } catch (e) {
+    resEl.innerHTML = `오프라인 또는 접근 불가(${esc(e.message)}). 내장 검증 규칙(v${RULES_MANIFEST_DEFAULT.rules_version})으로 안전하게 유지합니다.`;
+  }
+}
+
+/* ---------- Law API (Open API OC Key Guard #3) ---------- */
+function saveApiKey(v) {
+  state.lawApiOc = (v || '').trim();
+  saveAppState();
+}
+function testLawApi() {
+  const oc = document.getElementById('lawApiOc').value.trim();
+  const box = document.getElementById('lawApiResult');
+  if (!oc) {
+    box.className = 'callout callout-hold';
+    box.innerHTML = '상태: <strong>HOLD (오프라인 안전 모드)</strong> — 무료 인증키(OC)가 없어 실시간 호출을 하지 않으며, 가짜 판례는 절대 만들지 않아요.';
+    return;
+  }
+  box.className = 'callout callout-info';
+  box.innerHTML = `인증키(OC) 저장 완료. CORS 정책에 따라 브라우저 직접 호출이 제한될 수 있으며, 공식 API 가이드(open.law.go.kr) 프록시 또는 GitHub Actions 배치와 연결해 사용하세요 (<strong>U / 확인 필요</strong>).`;
+}
+
+/* ---------- Backup / AES-GCM ---------- */
+async function encryptPayload(jsonStr, password) {
+  const enc = new TextEncoder();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, keyMat, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(jsonStr));
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  return { format: 'AES-GCM-PBKDF2-v3', salt: b64(salt), iv: b64(iv), data: b64(ct) };
+}
+async function decryptPayload(obj, password) {
+  const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: fromB64(obj.salt), iterations: 100000, hash: 'SHA-256' }, keyMat, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(obj.iv) }, key, fromB64(obj.data));
+  return new TextDecoder().decode(pt);
+}
+function triggerDownload(filename, content) {
+  const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  URL.revokeObjectURL(a.href);
+}
+async function exportEncryptedBackup() {
+  const pw = document.getElementById('backupPw').value;
+  if (!pw || pw.length < 4) { showToast('비밀번호를 4자 이상 입력해 주세요.'); return; }
+  if (!window.crypto || !crypto.subtle) { showToast('현재 환경에서는 AES-GCM 암호화를 쓸 수 없어요.'); return; }
+  const payload = await encryptPayload(JSON.stringify(state), pw);
+  triggerDownload('내편소송도우미_v3_암호화백업.enc.json', JSON.stringify(payload, null, 2));
+  showToast('암호화 백업 파일을 저장했어요!');
+}
+function exportPlainBackup() {
+  triggerDownload('내편소송도우미_v3_백업.json', JSON.stringify(state, null, 2));
+  showToast('백업 파일을 저장했어요.');
+}
+function importBackupFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const obj = JSON.parse(e.target.result);
+      let loaded = obj;
+      if (obj.format === 'AES-GCM-PBKDF2-v3') {
+        const pw = document.getElementById('backupPw').value;
+        if (!pw) { showToast('암호화 백업 비밀번호를 먼저 입력해 주세요.'); return; }
+        loaded = JSON.parse(await decryptPayload(obj, pw));
+      }
+      state = Object.assign(defaultState(), loaded);
+      hydrateInputs(); renderAll(); saveAppState();
+      showToast('백업을 성공적으로 불러왔어요!');
+    } catch (err) {
+      showToast('파일을 열거나 복호화할 수 없어요. 비밀번호를 확인해 주세요.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderAll() {
+  renderRail();
+  renderScenarios();
+  renderRoute();
+  renderDocCenter();
+  renderDeadlines();
+  updateInterest();
+  updateBreakEven();
+  renderEvidence();
+  renderDraftTabs();
+  renderDraft();
+  renderEnforceList();
+  updateLivingExpense();
+  checkClockAndRules();
+  checkCrisisAndRender();
+}
+
+/* ---------- Boot ---------- */
+(async function init() {
+  await loadAppState();
+  hydrateInputs();
+  renderAll();
+  goStep(state.step || 1);
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
