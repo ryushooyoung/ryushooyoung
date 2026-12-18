@@ -17,6 +17,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Run verification tests
+        shell: bash
+        run: node tests/verify_v3.js
+
       - name: Validate rules JSON and SHA-256
         id: verify
         shell: bash
