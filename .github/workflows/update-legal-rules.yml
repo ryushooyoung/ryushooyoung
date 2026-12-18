@@ -1,0 +1,77 @@
+name: Update legal rules (human approval gate)
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every Monday 09:00 KST (00:00 UTC)
+    - cron: "0 0 * * 1"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate rules JSON and SHA-256
+        id: verify
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          from datetime import date
+
+          with open("data/rules_manifest.json", encoding="utf-8") as f:
+              manifest = json.load(f)
+          with open("data/rules_v3.json", "rb") as f:
+              rules_bytes = f.read()
+          rules = json.loads(rules_bytes.decode("utf-8"))
+
+          actual_sha = hashlib.sha256(rules_bytes).hexdigest()
+          expected_sha = manifest.get("sha256", "")
+          if actual_sha != expected_sha:
+              raise SystemExit(f"SHA-256 mismatch: manifest={expected_sha} actual={actual_sha}")
+          if manifest.get("rules_version") != rules.get("schema_version"):
+              raise SystemExit("Version mismatch between manifest and rules file")
+          if manifest.get("auto_overwrite_blocked") is not True:
+              raise SystemExit("auto_overwrite_blocked must remain true")
+
+          last_verified = date.fromisoformat(rules["last_verified"])
+          stale_after = int(rules.get("stale_after_days", 90))
+          age_days = (date.today() - last_verified).days
+          stale = age_days > stale_after
+          print(f"rules_version={rules['schema_version']}")
+          print(f"sha256={actual_sha} (verified)")
+          print(f"last_verified={last_verified} age_days={age_days} stale={stale}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"stale={'true' if stale else 'false'}\n")
+              out.write(f"age_days={age_days}\n")
+              out.write(f"rules_version={rules['schema_version']}\n")
+          PY
+
+      - name: Open review issue when rules are stale
+        if: steps.verify.outputs.stale == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          title="[법률 규칙 검토] rules v${{ steps.verify.outputs.rules_version }} 재검증 필요"
+          existing="$(gh issue list --state open --search "$title in:title" --json number --jq 'length')"
+          if [ "$existing" != "0" ]; then
+            echo "Open review issue already exists; skipping."
+            exit 0
+          fi
+          gh issue create --title "$title" --body "$(cat <<'EOF'
+          법률 규칙 파일의 최종 검증일이 기준 기간을 넘었습니다.
+
+          - 현재 규칙 버전: v${{ steps.verify.outputs.rules_version }}
+          - 검증 경과일: ${{ steps.verify.outputs.age_days }}일
+          - 조치: 국가법령정보센터 등 공식 출처에서 변경 여부를 확인하세요.
+          - 변경이 있으면 data/rules_v3.json과 data/rules_manifest.json(버전·검증일·SHA-256)을 함께 수정해 PR을 만들고, 사람이 승인한 뒤에만 반영하세요.
+          - 이 워크플로는 규칙을 자동으로 덮어쓰지 않습니다(4단계 PR 승인 게이트).
+          EOF
+          )"
