@@ -1,0 +1,14 @@
+{
+  "manifest_version": "1.0",
+  "rules_version": "3.0.0",
+  "rules_file": "data/rules_v3.json",
+  "sha256": "23a02b0d9186c4850c3fee18352fb8b4b728b37d6772e1e1931211f4674ae164",
+  "effective_date": "2026-02-01",
+  "last_verified": "2026-12-18",
+  "approval_gate": "4-gate-pr-human-review",
+  "auto_overwrite_blocked": true,
+  "changelog": [
+    "v3.0.0: 민사집행법 시행령 압류금지 생계비 월 250만 원(2026.2.1 시행) 반영",
+    "v3.0.0: P0 32개 치명적 기한·절차 방어 규칙 및 변호사법 제109조·UNTRUSTED_DATA 가드 통합"
+  ]
+}
