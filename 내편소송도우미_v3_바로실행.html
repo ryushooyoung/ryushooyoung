@@ -1370,6 +1370,23 @@ function updateSpeechUI() {
 let speechChunks = [];
 let speechChunkIndex = 0;
 let speechCharOffset = 0; /* 현재 문장 안에서 읽은 글자 위치 (onboundary 기준) */
+let speechCurrentUtterance = null; /* 안드로이드 크롬에서 발화 객체가 GC로 사라지는 문제 방지 */
+let speechWatchdog = null;
+let speechVoice = null;
+function pickSpeechVoice() {
+  try {
+    const vs = speechSynthesis.getVoices() || [];
+    const ko = vs.find(v => /^ko/i.test(v.lang || ''));
+    if (ko) speechVoice = ko;
+  } catch (e) { /* 음성 목록을 못 읽으면 기본 음성 사용 */ }
+}
+if (window.speechSynthesis) {
+  pickSpeechVoice();
+  try { speechSynthesis.onvoiceschanged = pickSpeechVoice; } catch (e) {}
+}
+function clearSpeechWatchdog() {
+  if (speechWatchdog) { clearTimeout(speechWatchdog); speechWatchdog = null; }
+}
 function splitSpeechChunks(txt) {
   const clean = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 600);
   if (!clean) return [];
@@ -1377,12 +1394,12 @@ function splitSpeechChunks(txt) {
   const chunks = [];
   let buf = '';
   for (const part of parts) {
-    if (buf && (buf + part).length > 90) { chunks.push(buf.trim()); buf = part; }
+    if (buf && (buf + part).length > 70) { chunks.push(buf.trim()); buf = part; }
     else buf += part;
-    while (buf.length > 90) { /* 긴 문장은 쉼표·공백 기준으로 자른다 */
-      let cut = buf.lastIndexOf(',', 90);
-      if (cut < 30) cut = buf.lastIndexOf(' ', 90);
-      if (cut < 30) cut = 90;
+    while (buf.length > 70) { /* 긴 문장은 쉼표·공백 기준으로 자른다 */
+      let cut = buf.lastIndexOf(',', 70);
+      if (cut < 25) cut = buf.lastIndexOf(' ', 70);
+      if (cut < 25) cut = 70;
       chunks.push(buf.slice(0, cut + 1).trim());
       buf = buf.slice(cut + 1);
     }
@@ -1390,51 +1407,98 @@ function splitSpeechChunks(txt) {
   if (buf.trim()) chunks.push(buf.trim());
   return chunks.filter(Boolean);
 }
-function speakChunkFrom(index, offset) {
+function speakChunkFrom(index, offset, attempt) {
+  attempt = attempt || 0;
   const chunk = speechChunks[index];
   if (!chunk) { speechState = 'idle'; updateSpeechUI(); return; }
   speechChunkIndex = index;
   speechCharOffset = Math.max(0, Math.min(offset || 0, chunk.length));
   const token = ++speechToken;
   const u = new SpeechSynthesisUtterance(chunk.slice(speechCharOffset));
-  u.lang = 'ko-KR'; u.rate = 0.96;
+  u.lang = 'ko-KR'; u.rate = 0.96; u.volume = 1;
+  pickSpeechVoice();
+  if (speechVoice) u.voice = speechVoice;
+  speechCurrentUtterance = u;
+  let started = false;
+  u.onstart = () => { started = true; if (token === speechToken) clearSpeechWatchdog(); };
   u.onboundary = (e) => {
+    started = true;
     if (token === speechToken && typeof e.charIndex === 'number') {
       speechCharOffset = Math.min((offset || 0) + e.charIndex, chunk.length);
     }
   };
   u.onend = () => {
     if (token !== speechToken || speechState !== 'speaking') return;
-    if (index + 1 < speechChunks.length) speakChunkFrom(index + 1, 0);
-    else { speechState = 'idle'; speechChunks = []; speechChunkIndex = 0; speechCharOffset = 0; updateSpeechUI(); }
+    clearSpeechWatchdog();
+    if (index + 1 < speechChunks.length) speakChunkFrom(index + 1, 0, 0);
+    else { speechState = 'idle'; speechChunks = []; speechChunkIndex = 0; speechCharOffset = 0; speechCurrentUtterance = null; updateSpeechUI(); }
   };
   u.onerror = (e) => {
     if (token !== speechToken) return;
     if (e && (e.error === 'canceled' || e.error === 'interrupted')) return; /* 일시정지·중단으로 취소된 경우 */
-    speechState = 'idle'; updateSpeechUI();
+    clearSpeechWatchdog();
+    if (attempt < 2 && speechState === 'speaking') {
+      setTimeout(() => { if (speechState === 'speaking') speakChunkFrom(index, offset, attempt + 1); }, 250);
+    } else {
+      speechState = 'idle'; updateSpeechUI();
+      showToast('음성 읽기에 문제가 생겼어요. 듣기를 다시 눌러 주세요.');
+    }
   };
   speechState = 'speaking';
   updateSpeechUI();
+  /* 안드로이드 크롬은 엔진이 paused 상태로 굳으면 speak()를 해도 소리가 안 난다.
+     speak 직전에 resume()으로 굳은 상태를 풀어 준다 (일시정지 중이 아니면 무해하다). */
+  try { speechSynthesis.resume(); } catch (e) {}
   speechSynthesis.speak(u);
+  /* 감시 타이머: speak() 후에도 시작 신호(onstart/onboundary)가 없으면
+     엔진이 멈춘 것으로 보고 취소 후 잠시 쉬었다가 같은 위치부터 다시 시도한다.
+     cancel() 직후 바로 speak()하면 발화가 버려지는 안드로이드 버그도 이 경로로 복구된다. */
+  clearSpeechWatchdog();
+  speechWatchdog = setTimeout(() => {
+    if (token !== speechToken || speechState !== 'speaking' || started) return;
+    if (attempt < 2) {
+      speechToken++; /* 취소로 발생하는 종료 신호 무시 */
+      try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {}
+      setTimeout(() => { if (speechState === 'speaking') speakChunkFrom(index, offset, attempt + 1); }, 250);
+    } else {
+      speechState = 'idle'; updateSpeechUI();
+      showToast('음성이 나오지 않아요. 듣기를 다시 눌러 주세요.');
+    }
+  }, 1500);
 }
 function speakText(txt) {
   if (!window.speechSynthesis) { showToast('이 기기는 음성 읽어주기를 지원하지 않아요.'); return; }
+  const wasActive = speechState !== 'idle' || speechSynthesis.speaking || speechSynthesis.pending;
   speechToken++;
-  speechSynthesis.cancel();
+  clearSpeechWatchdog();
   speechChunks = splitSpeechChunks(txt);
   if (!speechChunks.length) { speechState = 'idle'; updateSpeechUI(); return; }
-  speakChunkFrom(0, 0);
+  if (wasActive) {
+    /* cancel() 직후 바로 speak()하면 안드로이드에서 발화가 버려지므로 잠시 쉰다 */
+    speechSynthesis.cancel();
+    try { speechSynthesis.resume(); } catch (e) {}
+    speechState = 'speaking'; updateSpeechUI();
+    setTimeout(() => { if (speechState === 'speaking') speakChunkFrom(0, 0, 0); }, 200);
+  } else {
+    /* 첫 재생은 버튼 클릭(사용자 제스처) 안에서 바로 speak()해야 모바일에서 허용된다 */
+    speakChunkFrom(0, 0, 0);
+  }
   showToast('소리 내어 읽고 있어요. 아래 버튼으로 멈출 수 있어요.');
 }
 function toggleSpeechPause() {
   if (!window.speechSynthesis) return;
   if (speechState === 'speaking') {
     speechToken++; /* 취소로 발생하는 종료 신호가 상태를 바꾸지 않게 한다 */
+    clearSpeechWatchdog();
     speechSynthesis.cancel();
+    /* cancel 후 paused 상태로 굳는 안드로이드 버그 방지 */
+    try { speechSynthesis.resume(); } catch (e) {}
     speechState = 'paused';
     showToast('읽기를 일시정지했어요.');
   } else if (speechState === 'paused') {
-    /* resume() 대신 멈춘 위치부터 새 음성으로 다시 읽는다 (모바일 재개 무음 버그 회피).
+    /* resume()으로 이어 읽는 대신 멈춘 위치부터 새 발화로 다시 읽는다.
+       이때 cancel()을 다시 부르면 안 된다: cancel 직후의 speak()는 안드로이드에서
+       버려져 소리가 안 난다. 클릭 제스처 안에서 바로 speak()한다.
        단어 중간에서 끊기지 않게 직전 공백 위치로 조금 되돌린다. */
     const chunk = speechChunks[speechChunkIndex] || '';
     let offset = speechCharOffset;
@@ -1443,8 +1507,7 @@ function toggleSpeechPause() {
       if (sp >= 0) offset = sp + 1;
     }
     if (offset >= chunk.length) { speechChunkIndex++; offset = 0; }
-    speechSynthesis.cancel();
-    speakChunkFrom(speechChunkIndex, offset);
+    speakChunkFrom(speechChunkIndex, offset, 0);
     showToast('이어서 읽고 있어요.');
   }
   updateSpeechUI();
@@ -1452,9 +1515,11 @@ function toggleSpeechPause() {
 function stopSpeech() {
   if (!window.speechSynthesis) return;
   speechToken++;
+  clearSpeechWatchdog();
   speechSynthesis.cancel();
+  try { speechSynthesis.resume(); } catch (e) {}
   speechState = 'idle';
-  speechChunks = []; speechChunkIndex = 0; speechCharOffset = 0;
+  speechChunks = []; speechChunkIndex = 0; speechCharOffset = 0; speechCurrentUtterance = null;
   updateSpeechUI();
   showToast('읽기를 중단했어요.');
 }
