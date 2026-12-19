@@ -1363,28 +1363,88 @@ function updateSpeechUI() {
     toggle.setAttribute('aria-label', '음성 읽기 계속 듣기');
   }
 }
-function speakText(txt) {
-  if (!window.speechSynthesis) { showToast('이 기기는 음성 읽어주기를 지원하지 않아요.'); return; }
-  speechSynthesis.cancel();
+/* 모바일 브라우저(특히 안드로이드 크롬·iOS 사파리)는 speechSynthesis.pause()/resume()이
+   제대로 동작하지 않아 재개해도 소리가 안 나는 경우가 많다. 그래서 pause/resume을 쓰지 않고,
+   글을 짧은 문장 단위로 나눠 순서대로 읽다가 일시정지하면 현재 읽기를 취소하고,
+   계속 듣기를 누르면 멈춘 위치(문장 안 읽던 지점)부터 새 음성으로 다시 읽는다. */
+let speechChunks = [];
+let speechChunkIndex = 0;
+let speechCharOffset = 0; /* 현재 문장 안에서 읽은 글자 위치 (onboundary 기준) */
+function splitSpeechChunks(txt) {
+  const clean = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  if (!clean) return [];
+  const parts = clean.match(/[^.!?。…]+[.!?。…]*\s*/g) || [clean];
+  const chunks = [];
+  let buf = '';
+  for (const part of parts) {
+    if (buf && (buf + part).length > 90) { chunks.push(buf.trim()); buf = part; }
+    else buf += part;
+    while (buf.length > 90) { /* 긴 문장은 쉼표·공백 기준으로 자른다 */
+      let cut = buf.lastIndexOf(',', 90);
+      if (cut < 30) cut = buf.lastIndexOf(' ', 90);
+      if (cut < 30) cut = 90;
+      chunks.push(buf.slice(0, cut + 1).trim());
+      buf = buf.slice(cut + 1);
+    }
+  }
+  if (buf.trim()) chunks.push(buf.trim());
+  return chunks.filter(Boolean);
+}
+function speakChunkFrom(index, offset) {
+  const chunk = speechChunks[index];
+  if (!chunk) { speechState = 'idle'; updateSpeechUI(); return; }
+  speechChunkIndex = index;
+  speechCharOffset = Math.max(0, Math.min(offset || 0, chunk.length));
   const token = ++speechToken;
-  const u = new SpeechSynthesisUtterance(String(txt || '').slice(0, 600));
+  const u = new SpeechSynthesisUtterance(chunk.slice(speechCharOffset));
   u.lang = 'ko-KR'; u.rate = 0.96;
-  u.onend = () => { if (token === speechToken) { speechState = 'idle'; updateSpeechUI(); } };
-  u.onerror = () => { if (token === speechToken) { speechState = 'idle'; updateSpeechUI(); } };
+  u.onboundary = (e) => {
+    if (token === speechToken && typeof e.charIndex === 'number') {
+      speechCharOffset = Math.min((offset || 0) + e.charIndex, chunk.length);
+    }
+  };
+  u.onend = () => {
+    if (token !== speechToken || speechState !== 'speaking') return;
+    if (index + 1 < speechChunks.length) speakChunkFrom(index + 1, 0);
+    else { speechState = 'idle'; speechChunks = []; speechChunkIndex = 0; speechCharOffset = 0; updateSpeechUI(); }
+  };
+  u.onerror = (e) => {
+    if (token !== speechToken) return;
+    if (e && (e.error === 'canceled' || e.error === 'interrupted')) return; /* 일시정지·중단으로 취소된 경우 */
+    speechState = 'idle'; updateSpeechUI();
+  };
   speechState = 'speaking';
   updateSpeechUI();
   speechSynthesis.speak(u);
+}
+function speakText(txt) {
+  if (!window.speechSynthesis) { showToast('이 기기는 음성 읽어주기를 지원하지 않아요.'); return; }
+  speechToken++;
+  speechSynthesis.cancel();
+  speechChunks = splitSpeechChunks(txt);
+  if (!speechChunks.length) { speechState = 'idle'; updateSpeechUI(); return; }
+  speakChunkFrom(0, 0);
   showToast('소리 내어 읽고 있어요. 아래 버튼으로 멈출 수 있어요.');
 }
 function toggleSpeechPause() {
   if (!window.speechSynthesis) return;
   if (speechState === 'speaking') {
-    speechSynthesis.pause();
+    speechToken++; /* 취소로 발생하는 종료 신호가 상태를 바꾸지 않게 한다 */
+    speechSynthesis.cancel();
     speechState = 'paused';
     showToast('읽기를 일시정지했어요.');
   } else if (speechState === 'paused') {
-    speechSynthesis.resume();
-    speechState = 'speaking';
+    /* resume() 대신 멈춘 위치부터 새 음성으로 다시 읽는다 (모바일 재개 무음 버그 회피).
+       단어 중간에서 끊기지 않게 직전 공백 위치로 조금 되돌린다. */
+    const chunk = speechChunks[speechChunkIndex] || '';
+    let offset = speechCharOffset;
+    if (offset > 0 && offset < chunk.length) {
+      const sp = chunk.lastIndexOf(' ', offset);
+      if (sp >= 0) offset = sp + 1;
+    }
+    if (offset >= chunk.length) { speechChunkIndex++; offset = 0; }
+    speechSynthesis.cancel();
+    speakChunkFrom(speechChunkIndex, offset);
     showToast('이어서 읽고 있어요.');
   }
   updateSpeechUI();
@@ -1394,6 +1454,7 @@ function stopSpeech() {
   speechToken++;
   speechSynthesis.cancel();
   speechState = 'idle';
+  speechChunks = []; speechChunkIndex = 0; speechCharOffset = 0;
   updateSpeechUI();
   showToast('읽기를 중단했어요.');
 }
