@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<title>내 편 계약방패 v1.0</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; manifest-src 'self'; img-src 'self' blob: data:; font-src data: blob:; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>내 편 계약방패 v1.1</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -48,28 +48,82 @@ textarea{min-height:200px}
 .updatebar{background:#eef4ff;border:1px solid #2456a6;border-radius:10px;padding:12px 14px;line-height:1.6;margin-top:10px}
 .updatebar button{margin-left:8px}
 .versionline{color:#5b6b7f;font-size:13px;margin:8px 0 0}
-@media print{button,textarea,input,label,.updatebar{display:none}}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.toolbar button,.toolbar select{min-height:48px;font-size:16px;border-radius:8px;padding:10px 14px}
+.toolbar select{border:1px solid #b9c2cf;background:#fff;color:#1c2430}
+.filebox{background:#fff;border:1px dashed #8aa3c2;border-radius:10px;padding:12px 14px;margin:12px 0;line-height:1.6}
+.filebox.dragover{outline:3px solid #2456a6}
+.filebox label{display:block;margin-top:10px}
+#previews{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#previews img{width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid #b9c2cf}
+#file-status{font-weight:700}
+.history{background:#fff;border:1px solid #d8dee7;border-radius:10px;padding:14px 16px;margin:18px 0;line-height:1.6}
+.history li{margin:10px 0}
+.history button{min-height:44px;padding:8px 12px;margin:2px}
+body{font-size:var(--app-font,16px)}
+textarea,button{font-size:var(--app-font,16px)}
+body.dark{background:#141a22;color:#e8edf4}
+body.dark .card,body.dark .history,body.dark .filebox{background:#1e2733;border-color:#3a4656;color:#e8edf4}
+body.dark textarea,body.dark .toolbar select{background:#1e2733;color:#e8edf4;border-color:#3a4656}
+body.dark .notice{background:#3a3218;border-color:#8a7a3a;color:#f4ead0}
+body.dark .privacy{background:#17301f;border-color:#3f6b4c;color:#dff2e4}
+body.dark .safe,body.dark .updatebar{background:#1b2c47;border-color:#3d5a86;color:#e8edf4}
+body.dark .quote{background:#141a22}
+body.dark .safer{background:#17301f}
+body.dark .tag{background:#2c3a4d;color:#e8edf4}
+body.dark .versionline,body.dark .app-footer{color:#aeb9c7!important}
+@media print{button,textarea,input,label,.updatebar,.toolbar,.filebox,.history{display:none}}
 </style>
 </head>
 <body>
 <main>
-<h1>내 편 계약방패 <small>v1.0</small></h1>
-<p class="notice"><strong>안내:</strong> 이 도구는 누구나 무료로 쓸 수 있는, 계약서를 스스로 점검하기 위한 보조 도구입니다. 변호사·법률전문가의 자문을 대신하지 않습니다. 법률 대리도 하지 않으며, 탐지 결과는 법률 판단이 아닙니다. <strong>탐지된 항목이 없다고 해서 계약이 안전하다는 뜻은 아닙니다.</strong> 중요한 계약은 서명 전에 전문가 확인을 권합니다.</p>
-<p class="privacy"><strong>개인정보 보호:</strong> 입력한 계약서 내용은 이 기기 안에서만 처리됩니다. 외부 서버로 전송·저장하지 않으며, 페이지를 닫으면 사라집니다.</p>
+<h1>내 편 계약방패 <small>v1.1</small></h1>
+<p class="notice" id="notice"><strong>안내:</strong> 이 도구는 누구나 무료로 쓸 수 있는, 계약서를 스스로 점검하기 위한 보조 도구입니다. 변호사·법률전문가의 자문을 대신하지 않습니다. 법률 대리도 하지 않으며, 탐지 결과는 법률 판단이 아닙니다. <strong>탐지된 항목이 없다고 해서 계약이 안전하다는 뜻은 아닙니다.</strong> 중요한 계약은 서명 전에 전문가 확인을 권합니다.</p>
+<p class="privacy" id="privacy"><strong>개인정보 보호:</strong> 입력한 계약서·사진·PDF 내용은 이 기기 안에서만 처리되며 외부 서버로 전송·저장하지 않습니다. 사진 글자 읽기(OCR)와 PDF 읽기 프로그램 파일만 처음 쓸 때 CDN에서 내려받습니다(사진·PDF 자체는 보내지 않습니다). 기록 저장은 저장 버튼을 눌렀을 때만 이 기기에 저장됩니다. 음성 입력은 브라우저 음성인식 서비스를 쓸 수 있어 누르기 전에 안내합니다.</p>
 <div id="update-bar" class="updatebar" hidden><strong>새 버전이 있습니다.</strong> <span id="update-msg"></span><button type="button" id="update-reload">새로고침해서 적용</button></div>
 <p class="versionline" id="version-line"></p>
-<label for="input"><strong>계약서 내용을 붙여넣으세요</strong></label>
+<div class="toolbar" aria-label="화면 설정">
+<button type="button" id="theme" class="secondary">🌙 다크모드</button>
+<button type="button" id="font-down" class="secondary" aria-label="글자 작게">글자 −</button>
+<button type="button" id="font-up" class="secondary" aria-label="글자 크게">글자 +</button>
+<button type="button" id="lang" class="secondary">English</button>
+<button type="button" id="install" class="secondary" hidden>앱 설치하기</button>
+</div>
+<details class="filebox" id="install-help"><summary><strong>앱처럼 설치·오프라인 사용 안내</strong></summary>
+<p>설치 버튼이 보이면 눌러 홈 화면에 설치하세요. 버튼이 없으면 브라우저 메뉴에서 “홈 화면에 추가” 또는 “앱 설치”를 고르세요. 아이폰은 공유 버튼 → “홈 화면에 추가”입니다. 한 번 연 뒤에는 오프라인에서도 탐지 기능을 쓸 수 있습니다. 사진·PDF 읽기는 처음 한 번 인터넷으로 읽기 프로그램을 내려받은 뒤 오프라인에서도 쓸 수 있습니다.</p></details>
+<label for="input" id="input-label"><strong>계약서 내용을 붙여넣으세요</strong> (사진·PDF를 끌어다 놓거나 붙여넣어도 됩니다)</label>
 <textarea id="input" placeholder="여기에 계약서 전문 또는 조항을 붙여넣으세요."></textarea>
-<p><label for="file"><strong>또는 텍스트 파일(.txt) 불러오기</strong> (파일도 이 기기 안에서만 읽습니다)</label><br>
-<input type="file" id="file" accept=".txt,.md,text/plain"></p>
+<div class="filebox" id="dropbox">
+<strong id="file-title">사진·PDF·텍스트 파일로 불러오기</strong>
+<p id="file-note">사진과 PDF는 이 기기 안에서만 읽고 외부로 전송하지 않습니다. 읽은 글자는 아래 입력창에 들어가 자동으로 탐지합니다. 글자 읽기가 틀릴 수 있으니 이름·금액·날짜는 원본과 꼭 대조하세요.</p>
+<label for="photo"><strong>📷 계약서 사진 첨부</strong> (여러 장 가능)</label>
+<input type="file" id="photo" accept="image/*" multiple>
+<label for="camera"><strong>📸 카메라로 바로 촬영</strong></label>
+<input type="file" id="camera" accept="image/*" capture="environment">
+<label for="file"><strong>📄 PDF·텍스트 파일 불러오기</strong></label>
+<input type="file" id="file" accept=".pdf,.txt,.md,application/pdf,text/plain">
+<p id="file-status" aria-live="polite"></p>
+<div id="previews" aria-label="첨부한 사진 미리보기"></div>
+</div>
 <div class="actions">
 <button type="button" id="analyze">지뢰 탐지하기</button>
 <button type="button" id="sample" class="secondary">예시로 시험하기</button>
 <button type="button" id="clear" class="secondary">지우기</button>
 <button type="button" id="print" class="secondary">결과 인쇄</button>
 <button type="button" id="copy" class="secondary">확인 질문 목록 복사</button>
+<button type="button" id="voice" class="secondary">🎤 음성 입력</button>
+<button type="button" id="share" class="secondary">결과 공유</button>
+<button type="button" id="copy-result" class="secondary">결과 복사</button>
+<button type="button" id="save-history" class="secondary">⭐ 기록 저장</button>
 </div>
 
+<section class="history" id="history-box" aria-labelledby="history-title">
+<h2 id="history-title">저장한 기록·즐겨찾기</h2>
+<p>저장 버튼을 눌렀을 때만 이 기기에 저장됩니다. 다른 사람과 함께 쓰는 기기에서는 저장하지 마세요.</p>
+<ul id="history-list"></ul>
+<p class="actions"><button type="button" id="clear-history" class="secondary">저장 기록 모두 지우기</button></p>
+<p id="history-status" aria-live="polite"></p>
+</section>
 <section class="safe" id="safe-writing" aria-labelledby="safe-title">
 <h2 id="safe-title">안전하게 작성하기</h2>
 <p>계약서를 새로 쓰거나 고칠 때 참고하는 <strong>일반 안내</strong>입니다. 법률 자문·대리가 아니며, 아래 예시를 넣는다고 해서 법적 문제가 생기지 않는다고 보장하지 않습니다. 중요한 계약은 서명 전에 전문가 확인을 권합니다.</p>
@@ -91,14 +145,14 @@ textarea{min-height:200px}
 <script id="engine">
 "use strict";
 const RULES=[
-{id:"auto-renew",level:"높음",title:"자동 갱신·자동 연장",patterns:[/자동으로\s*(갱신|연장)/,/자동\s*갱신/,/묵시적\s*갱신/,/자동\s*전환.{0,10}청구/,/무료\s*체험.*자동/,/계약\s*기간이\s*자동\s*연장/],exclude:[/주택임대차보호법/,/법령에\s*따른\s*묵시적/],why:"해지 통지를 놓치면 원치 않는 기간까지 계약이 이어질 수 있습니다.",ask:"갱신 전에 미리 알려주는지, 해지 통지는 언제까지 어떤 방법으로 해야 하는지 확인하세요."},
+{id:"auto-renew",level:"높음",title:"자동 갱신·자동 연장",patterns:[/자동으로\s*(갱신|연장)/,/자동\s*갱신/,/묵시적\s*갱신/,/자동\s*전환.{0,10}청구/,/무료\s*체험.*자동/,/계약\s*기간이\s*자동\s*연장/,/해지\s*통보가\s*없는\s*경우.{0,40}계약이\s*연장될\s*수/],exclude:[/주택임대차보호법/,/법령에\s*따른\s*묵시적/],why:"해지 통지를 놓치면 원치 않는 기간까지 계약이 이어질 수 있습니다.",ask:"갱신 전에 미리 알려주는지, 해지 통지는 언제까지 어떤 방법으로 해야 하는지 확인하세요."},
 {id:"penalty",level:"높음",title:"위약금·해지 수수료",patterns:[/무관하게.{0,40}(관리비|요금|비용).{0,25}(누적|자동\s*부과)/,/기여도와\s*무관하게.{0,40}전액.{0,20}확정/,/위약금/,/해지\s*수수료/,/중도\s*해지.*(부담|지급|청구)/,/잔여.{0,12}(일시\s*청구|전액\s*청구)/,/의무사용기간.*해지.*청구/,/월\s*이용료의\s*\d+\s*개월분.*(정산금|청구)/,/(일시\s*정지|주기\s*변경).*기한\s*경과.*(다음\s*회차\s*)?요금.*부과/,/(인력|장비)\s*대기\s*비용이\s*전액\s*청구/],exclude:[/위약금\s*없이/],why:"중간에 그만둘 때 내야 할 돈이 클 수 있습니다.",ask:"위약금의 정확한 금액·계산식과, 상대방 잘못으로 해지할 때도 내야 하는지 확인하세요."},
 {id:"unilateral-change",level:"높음",title:"상대방의 일방적 변경",patterns:[/현장\s*판단으로\s*조정/,/재제작은\s*인정되지\s*않/,/일방적으로.*(변경|수정)/,/사전\s*통보\s*없이.*(변경|수정)/,/회사는.*변경할\s*수\s*있/,/차액\s*정산\s*없이.*(대체|배정|변경)/,/사전\s*(고지|통보)\s*없이.*(하향\s*조정|조정될\s*수)/,/사전\s*공지\s*없이.*(탄력\s*조정|조정될\s*수)/,/(연회비|이용료)\s*감액은\s*없/,/속도\s*제한.*(하향|수시\s*조정)/,/탄력\s*조정.*감액.*(적용되지\s*않|없)/,/(월\s*)?이용료\s*감액은?\s*(적용되지\s*않|없)/,/예고\s*없이.*(구성\s*품목|품목이?).*대체/,/판단에\s*따라.*(사양|자재|품목).*대체할\s*수/,/별도\s*동의\s*없이.*(조정|변경|대체)될?\s*수\s*있/,/사전\s*통지\s*없이.*(편집|재구성)할\s*수/,/비공개\s*전환을\s*요청할\s*수.*이행\s*시점.*당사/],why:"가격이나 조건이 내 동의 없이 바뀔 수 있습니다.",ask:"변경 시 사전 통지 기간과, 동의하지 않을 때 위약금 없이 해지할 수 있는지 확인하세요."},
 {id:"no-refund",level:"높음",title:"환불 불가",patterns:[/환불.*(불가|하지\s*않|받을\s*수\s*없|대상에서\s*제외|대상이\s*아니)/,/반환.*(불가|하지\s*않)/,/재청구\s*불가/,/(수강료|잔여\s*회차).*(귀속|이월.{0,4}불가)/,/미사용\s*처리.*(공제|이월).*(인정되지\s*않|불가)/,/(공제|이월)이?\s*인정되지\s*않/,/출연진\s*변경.*(취소\s*수수료\s*면제|무수수료\s*취소).*(제외|인정하지\s*않)/,/(이용료|대관료).*(차감|공제)\s*없이/,/정산은\s*제외/,/좌석\s*이동만\s*허용.*정산.*제외/,/(유효기간\s*연장|요금\s*감액|기간\s*연장).*대상에서\s*제외/,/기지급\s*금액의\s*반환을\s*청구할\s*수\s*없/,/(금액\s*)?반환이\s*어렵/,/소진된\s*것으로\s*간주.*반환/,/일할\s*정산.*진행하지\s*않/,/(취소|반환).*접수\s*대상에서\s*제외/,/(잔여|남은).*(정산|환급)\s*대신.*(이용권|포인트|쿠폰).*로만\s*전환/],why:"서비스를 못 받거나 마음이 바뀌어도 돈을 돌려받지 못할 수 있습니다.",ask:"어떤 경우에도 환불이 안 되는지, 부분 환불 기준이 있는지 확인하세요."},
 {id:"unlimited-liability",level:"높음",title:"무제한 손해배상 책임",patterns:[/모든\s*손해.*배상/,/손해.*전액.*배상/,/무제한.*책임/],why:"배상 범위에 상한이 없으면 예상보다 큰 부담이 생길 수 있습니다.",ask:"배상 상한액과 간접손해 포함 여부를 확인하세요."},
 {id:"liability-waiver",level:"보통",title:"상대방의 면책",patterns:[/책임은\s*면제/,/책임을\s*지지\s*않/,/면책/,/어떠한\s*책임도/,/(오출고|파손).*(인계|스캔).*(관여하지\s*않|직접.*진행)/,/수탁사.*관여하지\s*않/,/(지연\s*페널티|지연\s*책임).*(산정\s*대상에서\s*제외|면제)/,/처리\s*상한.*초과.*(지연|페널티).*제외/,/(제공|보상|지원)\s*의무는?\s*면제/,/재고장.*(대체품|대체\s*지원).*(면제|제공하지\s*않)/,/(정상\s*가동|가동)\s*로그.*(책임.*면제|면제)/,/(수사기관|객관적.*서류).*입증되지\s*않.*배상.*면제/,/(보완|보상)\s*대상에서\s*제외/],why:"상대방 잘못으로 피해가 생겨도 보상받기 어려울 수 있습니다.",ask:"고의·중대한 과실인 경우에도 면책인지 확인하세요."},
 {id:"personal-data",level:"높음",title:"개인정보 제3자 제공",patterns:[/개인정보.*제3자.*(제공|공유)/,/제3자에게.*제공.*동의/,/마케팅.*활용.*동의/,/(평가\s*자료|기록)의\s*열람\s*범위를\s*제한/],why:"내 정보가 다른 회사에 넘어가거나 광고에 쓰일 수 있습니다.",ask:"제공받는 곳, 목적, 보유 기간, 동의 철회 방법을 확인하세요. 선택 동의인지도 보세요."},
-{id:"auto-pay",level:"보통",title:"자동 결제·자동 이체",patterns:[/자동\s*(결제|이체|출금)/,/정기\s*결제/],exclude:[/해지.*신청.*(유지|확인\s*메일)/],why:"잊고 있으면 계속 돈이 빠져나갈 수 있습니다.",ask:"결제일·금액 변동 여부와 해지 시 자동결제가 함께 멈추는지 확인하세요."},
+{id:"auto-pay",level:"보통",title:"자동 결제·자동 이체",patterns:[/자동\s*(결제|이체|출금)/,/정기\s*결제/,/철회\s*의사\s*표시가\s*없는\s*한.{0,40}(발송|결제).{0,20}진행/,/반납\s*확인.{0,20}완료되기\s*전까지.{0,40}요금\s*청구.{0,20}유지/],exclude:[/해지.*신청.*(유지|확인\s*메일)/],why:"잊고 있으면 계속 돈이 빠져나갈 수 있습니다.",ask:"결제일·금액 변동 여부와 해지 시 자동결제가 함께 멈추는지 확인하세요."},
 {id:"price-increase",level:"보통",title:"가격 인상 가능",patterns:[/가격.*인상할\s*수/,/요금.*조정할\s*수/,/물가.*반영.*인상/,/(자재\s*)?단가\s*변동분.*정산.*반영/,/(요금|가격|이용료).*자동\s*상향\s*조정/],why:"계약 기간 중 비용이 오를 수 있습니다.",ask:"인상 폭의 상한과 사전 통지, 해지권을 확인하세요."},
 {id:"minimum-purchase",level:"보통",title:"최소 구매·의무 사용량",patterns:[/최소\s*(구매|사용|주문)/,/의무\s*사용/,/미달.*(부담|지급)/],why:"쓰지 않아도 정해진 만큼 사거나 돈을 내야 할 수 있습니다.",ask:"미달 시 부담 금액과 이월 가능 여부를 확인하세요."},
 {id:"non-compete",level:"높음",title:"경업금지·전속 의무",patterns:[/경업\s*금지/,/경쟁.*금지/,/전속/,/유사.*사업.*금지/,/계약\s*종료\s*후에도.*(후속작|실질적\s*유사성).*(수익\s*배분|협의에.*응)/],why:"계약 후에도 비슷한 일을 하지 못하게 묶일 수 있습니다.",ask:"금지 기간·지역·업종 범위와 그에 대한 보상이 있는지 확인하세요."},
@@ -122,9 +176,9 @@ const RULES=[
 {id:"payment-withhold",level:"높음",title:"대금 지급 유보·일방 공제",patterns:[/소명\s*절차\s*없이.*정산.*보류/,/(센서|기기)\s*로그.{0,90}선차감/,/협의\s*절차\s*없이.{0,50}(공제|조정)/,/정산.*유보/,/(보수|수리|청구).{0,6}유보/,/임의로?\s*공제/,/상계할\s*수\s*있/,/사전\s*통지\s*없이.*상계/,/예치\s*잔액.*상계/,/(대금|정산).{0,24}추후\s*확정/,/(정산대금|정산금|대금).*(별도\s*기한\s*없이|기한\s*없이).*보류/,/분쟁.*(정산대금|정산금).*보류/,/(환급|반환).{0,30}(확정될\s*때까지|기한\s*없이).*보류/,/국내\s*환급을\s*보류/,/차액\s*정산을?\s*(생략|하지\s*않)/,/정산금에서\s*선공제/,/귀책\s*확정\s*전.*선공제/,/(고정\s*비용|초기.*비용).*별도\s*공제/,/정산\s*금액에서\s*우선\s*공제/,/(정산\s*대금|대금).*지급.*유예될\s*수/,/조회수.*별도의.*정산\s*방식을\s*적용할\s*수/,/수익을.*(차기\s*정산.*이월|묶음\s*단가로\s*환산)/],exclude:[/법령이\s*정한\s*범위/,/법정\s*(지급명령|압류)/],why:"받을 돈을 상대방이 임의로 깎거나 미룰 수 있습니다.",ask:"공제 사유와 한도, 이의 제기 방법을 확인하세요."},
 {id:"restoration-cost",level:"높음",title:"원상복구·수선비 전가",patterns:[/원상복구.*(전액|비용.*부담)/,/자연\s*마모.*부담/,/수선비.*전액.*부담/,/(통상적인?|자연)\s*.*마모.*(관계없이|무관).*(복원|복구|차감)/,/전면\s*복원.*보증금에서\s*차감/],why:"통상적인 사용으로 닳은 부분까지 복구비를 물 수 있습니다.",ask:"자연 마모가 제외되는지, 복구 범위와 기준이 적혀 있는지 확인하세요."},
 {id:"blanket-authorization",level:"높음",title:"포괄 위임·대리권",patterns:[/포괄\s*위임/,/명의로\s*대리/,/사전\s*동의\s*없이.*대행/],why:"내 이름으로 다른 계약이나 처리가 이뤄질 수 있습니다.",ask:"위임 범위가 구체적으로 한정되는지, 철회 방법을 확인하세요."},
-{id:"burden-of-proof",level:"보통",title:"입증 책임·기록 전가",patterns:[/입증\s*책임은/,/(회사|갑)의\s*기록에\s*따른/,/이의를\s*제기하지\s*못/,/(동행|공동)\s*확인.*(누락|없이).*(사후\s*검수|직원.*기록)/,/사후\s*검수\s*기록을?\s*기준으로.*확정/,/(선결제|우선\s*승인).*(이후에만|완료\s*후).*(이의|심사|접수)/,/(고의|과실)[이가]?\s*입증되지\s*않는\s*한.*(감액|연장|환불|청구).*인정하지\s*않/],why:"분쟁 때 내 주장을 증명하기 어려워질 수 있습니다.",ask:"내가 확인할 수 있는 기록이 제공되는지 확인하세요."},
+{id:"burden-of-proof",level:"보통",title:"입증 책임·기록 전가",patterns:[/입증\s*책임은/,/(회사|갑)의\s*기록에\s*따른/,/이의를\s*제기하지\s*못/,/(동행|공동)\s*확인.*(누락|없이).*(사후\s*검수|직원.*기록)/,/사후\s*검수\s*기록을?\s*기준으로.*확정/,/(선결제|우선\s*승인).*(이후에만|완료\s*후).*(이의|심사|접수)/,/(고의|과실)[이가]?\s*입증되지\s*않는\s*한.*(감액|연장|환불|청구).*인정하지\s*않/,/완공\s*확인서\s*서명\s*이후.{0,60}하자\s*기록이\s*우선/],why:"분쟁 때 내 주장을 증명하기 어려워질 수 있습니다.",ask:"내가 확인할 수 있는 기록이 제공되는지 확인하세요."},
 {id:"data-deletion",level:"보통",title:"해지 시 자료 삭제·회수 불가",patterns:[/(해지|종료).*(즉시\s*삭제|자료.*삭제)/,/백업.*(불가|제공하지\s*않)/,/데이터.*복구.*(불가|하지\s*않)/],why:"계약이 끝나면 내 자료를 되찾지 못할 수 있습니다.",ask:"종료 전 자료를 내려받을 기간이 있는지 확인하세요."},
-{id:"hidden-fees",level:"보통",title:"별도 청구·추가 비용",patterns:[/별도\s*청구/,/관리비.{0,6}별도/,/별도\s*항목으로\s*(선납|청구|부담)/,/유료로\s*전환/,/사전\s*견적과\s*별도로.*(현장\s*정산|확정)/,/별도로.*비용을\s*현장\s*정산으로\s*확정/,/사전\s*승인\s*전\s*선조치/,/승인\s*없이.*선조치.*정산/,/재제작.*원재료비\s*전액을?\s*.*부담/,/동의\s*전이라도\s*추가.*우선\s*시행.*정산/],why:"표시 가격 외에 추가로 내야 할 돈이 생길 수 있습니다.",ask:"별도 비용의 항목과 금액까지 포함한 총액을 확인하세요."},
+{id:"hidden-fees",level:"보통",title:"별도 청구·추가 비용",patterns:[/별도\s*청구/,/관리비.{0,6}별도/,/별도\s*항목으로\s*(선납|청구|부담)/,/유료로\s*전환/,/사전\s*견적과\s*별도로.*(현장\s*정산|확정)/,/별도로.*비용을\s*현장\s*정산으로\s*확정/,/사전\s*승인\s*전\s*선조치/,/승인\s*없이.*선조치.*정산/,/재제작.*원재료비\s*전액을?\s*.*부담/,/동의\s*전이라도\s*추가.*우선\s*시행.*정산/,/(긴급\s*출동|약제\s*추가\s*투입).{0,40}별도\s*서비스\s*항목으로\s*산정/],why:"표시 가격 외에 추가로 내야 할 돈이 생길 수 있습니다.",ask:"별도 비용의 항목과 금액까지 포함한 총액을 확인하세요."},
 {id:"probation-cut",level:"높음",title:"수습·평가 기간 중 일방 해지·감액",patterns:[/수습.*(본채용.*거부|해지|급여.*(삭감|감액))/,/평가\s*미달.*(해지|삭감|감액)/],why:"평가 기준이 불명확하면 수습 기간 중 쉽게 해지되거나 급여가 깎일 수 있습니다.",ask:"평가 기준·절차와 해지·감액 조건이 구체적으로 적혀 있는지 확인하세요."},
 {id:"invention-assignment",level:"보통",title:"업무상 발명·권리 포괄 귀속",patterns:[/직무\s*발명.*(귀속|양도)/,/발명.*보상.*(없|하지\s*않|포기)/,/모든\s*권리.*귀속/],why:"내가 만든 발명·결과물의 권리가 보상 없이 넘어갈 수 있습니다.",ask:"보상 규정과 귀속 범위가 업무와 직접 관련된 것으로 한정되는지 확인하세요."},
 {id:"disguised-freelancer",level:"높음",title:"사업자 전환·위장 프리랜서 우려",patterns:[/사업자\s*등록을?\s*(요구|하여야|해야|전환)/,/3\.3%.*(고정\s*출근|업무\s*지시|복종)/],why:"실제로는 직원처럼 일하면서 사업자로 처리되면 보호를 받기 어려울 수 있습니다.",ask:"출근·업무 지시 방식과 4대보험·세금 처리 방식을 확인하세요."},
@@ -132,8 +186,8 @@ const RULES=[
 {id:"unpaid-standby",level:"보통",title:"무급 대기·일방 일정 변경",patterns:[/대기\s*시간.*(무급|지급하지\s*않|비용\s*없)/,/일정\s*변경.*추가\s*비용\s*없/,/추가\s*비용.*무상\s*처리로\s*간주/,/사전\s*승인\s*기록이\s*없으면\s*무상/],why:"기다리는 시간이나 갑작스러운 일정 변경의 부담이 나에게만 갈 수 있습니다.",ask:"대기 시간 보상과 일정 변경 통보 기한을 확인하세요."},
 {id:"asset-disposal",level:"높음",title:"남은 이용권 소멸·보관 물품 임의 폐기",patterns:[/(혜택|자격).{0,30}통지\s*없이.*소멸/,/(미시행|생략).{0,40}공제\s*없이.{0,40}(이행\s*완료|처리)/,/(보관\s*물품|개인\s*물품).*(폐기|처분)/,/(잔여|남은).*(세션|회차|이용권|일정).*(소멸|소진된\s*것으로)/,/잔여\s*일정.*소멸\s*처리/,/휴회\s*전환\s*없이.*소멸/,/(재수강|혜택).*자격이?\s*소멸/,/(지각|결석).{0,20}자격.*소멸/,/일정을\s*소멸시킨다/,/영업\s*중단.*일정.*소멸/],why:"미리 알리거나 보관하는 절차 없이 내 물품이 버려지거나 남은 이용권이 사라질 수 있습니다.",ask:"사전 안내·유예 기간과, 남은 회차의 재배정·정산 선택지가 있는지 확인하세요."},
 {id:"construction-extra",level:"높음",title:"합의 없는 추가 공사·실비 청구",patterns:[/합의\s*전이라도.*(임의|진행).*청구/,/임의로?\s*(공정|공사).*실비.*청구/,/(설계\s*변경|추가\s*공사).*(승인|합의)\s*없이.*청구/,/별도\s*합의\s*없이.*추가\s*비용.*발생/],why:"현장 사정을 이유로 내 승인 없이 공사가 진행되고 비용이 청구될 수 있습니다.",ask:"추가 공사 전 중단·증빙 공유·비용 합의 절차가 적혀 있는지 확인하세요."},
-{id:"defect-warranty-exclusion",level:"높음",title:"하자보수 책임 제외",patterns:[/일체의\s*무상\s*지원을\s*요청할\s*수\s*없/,/하자\s*보수\s*대상에서\s*제외/,/하자.*(고의|은폐).*입증.*(한|경우에만)/,/(무상\s*(점검|수리|A\/S)).*(대상에서\s*제외|자격.*종료)/,/교체\s*대상에서\s*제외/,/인과관계가?\s*없더라도.*(자격|보증).*(종료|박탈)/,/(직접\s*원인이\s*아니더라도|고지하지\s*않은).*(유상.*재분류|무상.*(종료|박탈|제외))/,/(타\s*정비소|외부\s*부품|비지정\s*업체).*이력.*(재정비|점검|A\/S).*(적용되지\s*않|제외|종료)/,/성능\s*보증\s*대상에서\s*제외/,/(사후\s*)?보증.*적용\s*대상에서\s*제외/],why:"시공 하자가 있어도 보수받기 어려운 조건이 붙을 수 있습니다.",ask:"하자보수 기간·귀책 기준과 예외 범위가 구체적으로 적혀 있는지 확인하세요."},
-{id:"internal-standard",level:"높음",title:"비공개 내부 기준·노출 점수 산정, 이의 불가",patterns:[/내부\s*(운영\s*)?지침.*최종\s*확정/,/자체\s*판정\s*기준에\s*따/,/내부\s*(등급표|기준|감가상각표).*(이의|산정|청구|배상|상한)/,/이의를\s*제기할\s*수\s*없/,/(노출\s*점수|노출\s*순위).*(수시\s*조정|이의.*제외)/,/(타\s*채널|다른\s*채널).*판매가.*하회/,/내부\s*(트래킹|로그|집계).*(최종\s*기준|조정.*인정하지\s*않)/,/(사업승인\s*변경|마감\s*변경|평면\s*조정).*이의\s*대상에서\s*제외/,/이의\s*대상에서\s*제외한다/,/내부\s*(대여\s*)?단가.*(휴차료|정산|청구)/,/오염도\s*판정.*(사업자|업체).*기준.*(비용|부과)/,/내부\s*회계\s*확정치를\s*따르/,/내부\s*종합\s*평가\s*기준.*(접수하지\s*않|한정)/,/재심\s*요청은?\s*접수하지\s*않/,/내부\s*검수\s*기준.*(최종\s*확정|이의.*제한)/,/이의\s*제기가\s*제한/,/매칭\s*알고리즘의\s*가중치를\s*수시로\s*조정/,/상담원의\s*종합\s*판단에\s*따라.*소개\s*횟수.*탄력/],why:"공개되지 않은 내부 기준으로 금액이 정해지고 다툴 방법까지 막힐 수 있습니다.",ask:"산정 기준이 공개되는지, 공동 점검·재점검 같은 이의 절차가 있는지 확인하세요."},
+{id:"defect-warranty-exclusion",level:"높음",title:"하자보수 책임 제외",patterns:[/일체의\s*무상\s*지원을\s*요청할\s*수\s*없/,/하자\s*보수\s*대상에서\s*제외/,/하자.*(고의|은폐).*입증.*(한|경우에만)/,/(무상\s*(점검|수리|A\/S)).*(대상에서\s*제외|자격.*종료)/,/교체\s*대상에서\s*제외/,/인과관계가?\s*없더라도.*(자격|보증).*(종료|박탈)/,/(직접\s*원인이\s*아니더라도|고지하지\s*않은).*(유상.*재분류|무상.*(종료|박탈|제외))/,/(타\s*정비소|외부\s*부품|비지정\s*업체).*이력.*(재정비|점검|A\/S).*(적용되지\s*않|제외|종료)/,/성능\s*보증\s*대상에서\s*제외/,/(사후\s*)?보증.*적용\s*대상에서\s*제외/,/(들뜸|변색).{0,60}구조적\s*특성으로\s*보아.{0,60}(보수|분담)/],why:"시공 하자가 있어도 보수받기 어려운 조건이 붙을 수 있습니다.",ask:"하자보수 기간·귀책 기준과 예외 범위가 구체적으로 적혀 있는지 확인하세요."},
+{id:"internal-standard",level:"높음",title:"비공개 내부 기준·노출 점수 산정, 이의 불가",patterns:[/내부\s*(운영\s*)?지침.*최종\s*확정/,/자체\s*판정\s*기준에\s*따/,/내부\s*(등급표|기준|감가상각표).*(이의|산정|청구|배상|상한)/,/이의를\s*제기할\s*수\s*없/,/(노출\s*점수|노출\s*순위).*(수시\s*조정|이의.*제외)/,/(타\s*채널|다른\s*채널).*판매가.*하회/,/내부\s*(트래킹|로그|집계).*(최종\s*기준|조정.*인정하지\s*않)/,/(사업승인\s*변경|마감\s*변경|평면\s*조정).*이의\s*대상에서\s*제외/,/이의\s*대상에서\s*제외한다/,/내부\s*(대여\s*)?단가.*(휴차료|정산|청구)/,/오염도\s*판정.*(사업자|업체).*기준.*(비용|부과)/,/내부\s*회계\s*확정치를\s*따르/,/내부\s*종합\s*평가\s*기준.*(접수하지\s*않|한정)/,/재심\s*요청은?\s*접수하지\s*않/,/내부\s*검수\s*기준.*(최종\s*확정|이의.*제한)/,/이의\s*제기가\s*제한/,/매칭\s*알고리즘의\s*가중치를\s*수시로\s*조정/,/상담원의\s*종합\s*판단에\s*따라.*소개\s*횟수.*탄력/,/(검안|임상\s*적합성\s*평가)\s*(기준|결과)에\s*따라.{0,30}(제한적으로\s*검토|선별\s*적용)/],why:"공개되지 않은 내부 기준으로 금액이 정해지고 다툴 방법까지 막힐 수 있습니다.",ask:"산정 기준이 공개되는지, 공동 점검·재점검 같은 이의 절차가 있는지 확인하세요."},
 {id:"total-loss-lumpsum",level:"높음",title:"전손 시 차액 일시 청구",patterns:[/전손.*차액.*일시/,/잔존가치.*차액.*청구/],why:"사고로 차를 잃은 상황에서도 큰 차액을 한 번에 내야 할 수 있습니다.",ask:"보험금 충당 순서와 잔여 정산 방식이 사전에 고지되는지 확인하세요."},
 {id:"goodwill-obstruction",level:"높음",title:"권리금 회수·시설비 상환 제한",patterns:[/권리금\s*회수.*(면제|제한)/,/신규\s*임차인.*주선.*(지정한|통해서만)/,/(영업권\s*승계|시설비\s*상환\s*청구).*(단절|제한)/],why:"가게를 넘길 때 권리금이나 시설 투자금을 회수하는 길이 막힐 수 있습니다.",ask:"신규 임차인 주선·검토 절차와 거절 사유 통지 의무가 있는지 확인하세요."},
 {id:"insurance-disclosure",level:"높음",title:"보험 고지 누락·기왕증으로 해지·부지급",patterns:[/고지사항.*누락.*(직권\s*해지|전부.*해지)/,/(기왕증|병력).*(부지급|심사.*종결)/,/보험금.*무관하게.*해지/],why:"보험금 지급 사유와 관련이 없거나 고의성이 없어도 계약이 해지되거나 보험금이 지급되지 않을 수 있습니다.",ask:"고지 의무 위반의 요건(고의·중과실)과 인과관계, 입증 기준이 적혀 있는지 확인하세요."},
@@ -257,16 +311,140 @@ $("sample").onclick=()=>{
   $("input").value=["제1조 계약 기간은 3년으로 하며, 기간 만료 시 자동으로 갱신된다.","제2조 중도 해지 시 위약금을 지급하여야 하며, 납부한 금액은 환불하지 않는다.","제3조 회사는 사전 통보 없이 요금을 변경할 수 있다.","제4조 개인정보는 제3자에게 제공할 수 있다."].join("\n");
   $("analyze").click();
 };
-$("clear").onclick=()=>{$("input").value="";$("result").innerHTML="";$("file").value="";};
-$("file").onchange=()=>{
-  const f=$("file").files&&$("file").files[0];
-  if(!f)return;
-  if(f.size>2*1024*1024){$("result").innerHTML='<p class="summary">파일이 너무 큽니다(2MB 이하만 불러올 수 있습니다). 계약서 부분만 복사해 붙여넣어 주세요.</p>';$("file").value="";return;}
-  const reader=new FileReader();
-  reader.onload=()=>{$("input").value=String(reader.result||"");$("analyze").click();};
-  reader.onerror=()=>{$("result").innerHTML='<p class="summary">파일을 읽지 못했습니다. 내용을 직접 붙여넣어 주세요.</p>';};
-  reader.readAsText(f);
-};
+$("clear").onclick=()=>{$("input").value="";$("result").innerHTML="";$("file").value="";$("photo").value="";$("camera").value="";$("file-status").textContent="";clearPreviews();window.__lastResult=null;};
+// 사진·PDF·텍스트 불러오기: 파일 내용은 기기 안에서만 처리한다.
+// OCR/PDF 프로그램 파일만 처음 쓸 때 CDN(jsDelivr)에서 내려받는다. 사진·PDF 자체는 전송하지 않는다.
+const CDN="https://cdn.jsdelivr.net/npm/";
+const loadedScripts={};
+function loadScript(src){
+  if(loadedScripts[src])return loadedScripts[src];
+  loadedScripts[src]=new Promise((resolve,reject)=>{
+    const el=document.createElement("script");el.src=src;el.async=true;
+    el.onload=()=>resolve();el.onerror=()=>{delete loadedScripts[src];reject(new Error("load"));};
+    document.head.appendChild(el);
+  });
+  return loadedScripts[src];
+}
+function setFileStatus(msg){$("file-status").textContent=msg;}
+let previewUrls=[];
+function clearPreviews(){for(const u of previewUrls)URL.revokeObjectURL(u);previewUrls=[];$("previews").innerHTML="";}
+function addPreview(file){
+  const u=URL.createObjectURL(file);previewUrls.push(u);
+  const img=document.createElement("img");img.src=u;img.alt="첨부한 계약서 사진 미리보기";$("previews").appendChild(img);
+}
+async function imageToCanvas(file){
+  let bmp;
+  try{bmp=await createImageBitmap(file);}
+  catch(e){throw new Error("이 사진 형식을 열 수 없습니다. JPG·PNG 사진이나 화면 캡처로 다시 시도해 주세요.");}
+  const max=2400,scale=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(bmp.width*scale));canvas.height=Math.max(1,Math.round(bmp.height*scale));
+  const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(bmp,0,0,canvas.width,canvas.height);
+  if(bmp.close)bmp.close();
+  return canvas;
+}
+async function ocrCanvas(canvas,label){
+  await loadScript(CDN+"tesseract.js@5.1.1/dist/tesseract.min.js");
+  if(!window.Tesseract)throw new Error("글자 읽기 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
+  const {data}=await window.Tesseract.recognize(canvas,"kor",{
+    workerPath:CDN+"tesseract.js@5.1.1/dist/worker.min.js",
+    corePath:CDN+"tesseract.js-core@5.1.1",
+    langPath:CDN+"@tesseract.js-data/kor/4.0.0_best",
+    cacheMethod:"none",
+    logger:m=>{if(m&&m.status==="recognizing text")setFileStatus(label+" 글자 읽는 중… "+Math.round((m.progress||0)*100)+"% (사진은 기기 안에서만 처리 중)");}
+  });
+  return String((data&&data.text)||"").trim();
+}
+async function ocrImageFile(file,label){
+  addPreview(file);
+  return ocrCanvas(await imageToCanvas(file),label);
+}
+async function extractPdfText(file){
+  await loadScript(CDN+"pdfjs-dist@3.11.174/build/pdf.min.js");
+  if(!window.pdfjsLib)throw new Error("PDF 읽기 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+"pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  const buf=await file.arrayBuffer();
+  let pdf;
+  try{pdf=await window.pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;}
+  catch(e){throw new Error("PDF를 열 수 없습니다. 암호가 걸린 PDF는 암호를 해제한 뒤 다시 시도해 주세요.");}
+  const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    setFileStatus("PDF "+i+"/"+pdf.numPages+"쪽 읽는 중… (PDF는 기기 안에서만 처리 중)");
+    const page=await pdf.getPage(i);
+    const tc=await page.getTextContent();
+    let line="",out=[];
+    for(const item of tc.items){line+=item.str;if(item.hasEOL){out.push(line);line="";}else line+=" ";}
+    if(line.trim())out.push(line);
+    pages.push(out.join("\n").trim());
+  }
+  let text=pages.filter(Boolean).join("\n\n");
+  if(text.replace(/\s/g,"").length>=20)return text;
+  // 글자 정보가 없는 스캔 PDF: 쪽을 그림으로 바꿔 기기 안에서 OCR
+  const limit=Math.min(pdf.numPages,10),ocrPages=[];
+  for(let i=1;i<=limit;i++){
+    const page=await pdf.getPage(i);
+    const viewport=page.getViewport({scale:2});
+    const canvas=document.createElement("canvas");canvas.width=viewport.width;canvas.height=viewport.height;
+    await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+    ocrPages.push(await ocrCanvas(canvas,"PDF "+i+"/"+limit+"쪽"));
+  }
+  text=ocrPages.filter(Boolean).join("\n\n");
+  if(pdf.numPages>limit)text+="\n\n(스캔 PDF는 처음 "+limit+"쪽까지만 읽었습니다. 나머지는 사진으로 나눠 첨부해 주세요.)";
+  return text;
+}
+function putTextAndAnalyze(text,sourceLabel){
+  const clean=String(text||"").trim();
+  if(!clean){setFileStatus(sourceLabel+"에서 글자를 찾지 못했습니다. 더 밝고 선명한 사진으로 다시 시도하거나 내용을 직접 붙여넣어 주세요.");return;}
+  $("input").value=clean;
+  $("analyze").click();
+  setFileStatus(sourceLabel+" 글자 읽기를 마쳤습니다. 이름·금액·날짜가 원본과 같은지 확인하세요.");
+  $("result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+let fileBusy=false;
+async function handleFiles(files){
+  const list=[...(files||[])].filter(Boolean);
+  if(!list.length||fileBusy)return;
+  fileBusy=true;
+  try{
+    const images=list.filter(f=>f.type.startsWith("image/"));
+    const pdfs=list.filter(f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name));
+    const texts=list.filter(f=>!images.includes(f)&&!pdfs.includes(f));
+    const parts=[];
+    if(images.length>10)throw new Error("사진은 한 번에 10장까지 첨부할 수 있습니다.");
+    for(let i=0;i<images.length;i++){
+      const f=images[i];
+      if(f.size>15*1024*1024)throw new Error("사진이 너무 큽니다(장당 15MB 이하).");
+      setFileStatus("사진 "+(i+1)+"/"+images.length+" 글자 읽기 준비 중… 처음 한 번은 읽기 프로그램을 내려받습니다.");
+      parts.push(await ocrImageFile(f,"사진 "+(i+1)+"/"+images.length));
+    }
+    for(const f of pdfs){
+      if(f.size>20*1024*1024)throw new Error("PDF가 너무 큽니다(20MB 이하만 불러올 수 있습니다).");
+      parts.push(await extractPdfText(f));
+    }
+    for(const f of texts){
+      if(f.size>2*1024*1024){$("result").innerHTML='<p class="summary">파일이 너무 큽니다(2MB 이하만 불러올 수 있습니다). 계약서 부분만 복사해 붙여넣어 주세요.</p>';return;}
+      parts.push(await f.text());
+    }
+    putTextAndAnalyze(parts.filter(Boolean).join("\n\n"),images.length?"사진":pdfs.length?"PDF":"파일");
+  }catch(e){
+    setFileStatus(e&&e.message?e.message:"파일을 읽지 못했습니다. 내용을 직접 붙여넣어 주세요.");
+  }finally{
+    fileBusy=false;$("photo").value="";$("camera").value="";$("file").value="";
+  }
+}
+$("photo").onchange=()=>handleFiles($("photo").files);
+$("camera").onchange=()=>handleFiles($("camera").files);
+$("file").onchange=()=>handleFiles($("file").files);
+// 끌어다 놓기 + 붙여넣기(사진·PDF)
+const dropbox=$("dropbox");
+for(const ev of ["dragenter","dragover"])dropbox.addEventListener(ev,e=>{e.preventDefault();dropbox.classList.add("dragover");});
+for(const ev of ["dragleave","drop"])dropbox.addEventListener(ev,e=>{e.preventDefault();dropbox.classList.remove("dragover");});
+dropbox.addEventListener("drop",e=>handleFiles(e.dataTransfer&&e.dataTransfer.files));
+document.addEventListener("paste",e=>{
+  const files=[...((e.clipboardData&&e.clipboardData.files)||[])];
+  if(files.length){e.preventDefault();handleFiles(files);}
+});
 $("print").onclick=()=>window.print();
 $("copy").onclick=async()=>{
   const r=window.__lastResult;
@@ -296,10 +474,135 @@ $("copy-checklist").onclick=()=>{
 };
 $("copy-disclaimer").onclick=()=>copyText(DISCLAIMER_TEXT,"안내 문구가 복사됐습니다.");
 
+
+// 결과 공유·복사 (계약서 원문은 공유하지 않고 결과 요약만 보낸다)
+function resultSummaryText(){
+  const r=window.__lastResult;
+  if(!r)return "";
+  const lines=["[내 편 계약방패 탐지 결과]","이 결과는 법률 판단이 아니며, 탐지된 항목이 없다고 해서 계약이 안전하다는 뜻은 아닙니다.",""];
+  for(const f of [...r.findings,...r.missing])lines.push("- ["+f.level+"] "+f.title+": "+f.ask);
+  if(!r.findings.length&&!r.missing.length)lines.push("- 탐지된 항목 없음 (안전을 보장하지 않습니다)");
+  return lines.join("\n");
+}
+$("share").onclick=async()=>{
+  const text=resultSummaryText();
+  if(!text){$("result").innerHTML='<p class="summary">먼저 지뢰 탐지를 실행해 주세요.</p>';return;}
+  if(navigator.share){try{await navigator.share({title:"내 편 계약방패 탐지 결과",text});return;}catch(e){if(e&&e.name==="AbortError")return;}}
+  await copyText(text,"공유 기능을 쓸 수 없어 결과가 복사됐습니다.");
+};
+$("copy-result").onclick=async()=>{
+  const text=resultSummaryText();
+  if(!text){$("result").innerHTML='<p class="summary">먼저 지뢰 탐지를 실행해 주세요.</p>';return;}
+  await copyText(text,"탐지 결과가 복사됐습니다.");
+};
+// 음성 입력: 브라우저 음성인식 사용. 일부 브라우저는 음성을 인식 서비스로 보낼 수 있어 먼저 알린다.
+let recognition=null,voiceOn=false;
+$("voice").onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){setFileStatus("이 브라우저는 음성 입력을 지원하지 않습니다. 크롬 등에서 다시 시도해 주세요.");return;}
+  if(voiceOn&&recognition){recognition.stop();return;}
+  if(!confirm("음성 입력은 브라우저의 음성인식 서비스를 사용합니다. 브라우저에 따라 음성이 인식 서버로 전송될 수 있습니다. 계속할까요?"))return;
+  recognition=new SR();recognition.lang="ko-KR";recognition.interimResults=true;recognition.continuous=true;
+  let finalText="";
+  recognition.onresult=e=>{
+    let interim="";
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+"\n";
+      else interim+=e.results[i][0].transcript;
+    }
+    setFileStatus("듣는 중… "+(interim||"말씀하세요. 끝나면 음성 입력 버튼을 다시 누르세요."));
+  };
+  recognition.onerror=e=>{setFileStatus("음성 입력 오류: "+(e.error||"알 수 없음")+". 마이크 권한을 확인해 주세요.");};
+  recognition.onend=()=>{
+    voiceOn=false;$("voice").textContent="🎤 음성 입력";
+    if(finalText.trim()){
+      $("input").value=($("input").value.trim()?$("input").value.trim()+"\n":"")+finalText.trim();
+      $("analyze").click();setFileStatus("음성 입력을 마쳤습니다. 잘못 들은 단어가 없는지 확인하세요.");
+    }
+  };
+  voiceOn=true;$("voice").textContent="⏹ 음성 입력 멈추기";recognition.start();
+};
+// 기록·즐겨찾기: 저장 버튼을 눌렀을 때만 이 기기(localStorage)에 저장
+const HISTORY_KEY="contractShield.history.v1";
+function loadHistory(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");}catch(e){return[];}}
+function storeHistory(list){localStorage.setItem(HISTORY_KEY,JSON.stringify(list.slice(0,50)));}
+function renderHistory(){
+  const list=loadHistory();
+  $("history-list").innerHTML=list.length?list.map(h=>
+    `<li>${h.favorite?"⭐":"☆"} <strong>${esc(h.title)}</strong> <small>${esc(h.date)} · 지뢰 후보 ${h.findings}건</small><br>
+     <button type="button" class="secondary" data-act="load" data-id="${h.id}">불러오기</button>
+     <button type="button" class="secondary" data-act="fav" data-id="${h.id}">${h.favorite?"즐겨찾기 해제":"즐겨찾기"}</button>
+     <button type="button" class="secondary" data-act="del" data-id="${h.id}">지우기</button></li>`).join("")
+    :"<li>아직 저장한 기록이 없습니다.</li>";
+}
+$("save-history").onclick=()=>{
+  const text=$("input").value.trim();
+  if(!text){$("history-status").textContent="먼저 계약서 내용을 입력해 주세요.";return;}
+  const r=window.__lastResult||analyzeContract(text);
+  const list=loadHistory();
+  list.unshift({id:String(Date.now()),date:new Date().toLocaleString("ko-KR"),title:(text.split("\n")[0]||"계약서").slice(0,40),favorite:false,text,findings:r.findings.length});
+  try{storeHistory(list);}catch(e){$("history-status").textContent="저장 공간이 부족해 저장하지 못했습니다. 오래된 기록을 지워 주세요.";return;}
+  renderHistory();$("history-status").textContent="이 기기에 저장했습니다.";
+};
+$("history-list").addEventListener("click",e=>{
+  const btn=e.target.closest("button[data-act]");if(!btn)return;
+  let list=loadHistory();const h=list.find(x=>x.id===btn.dataset.id);if(!h)return;
+  if(btn.dataset.act==="load"){$("input").value=h.text;$("analyze").click();$("history-status").textContent="저장한 기록을 불러왔습니다.";}
+  if(btn.dataset.act==="fav"){h.favorite=!h.favorite;storeHistory(list);renderHistory();}
+  if(btn.dataset.act==="del"){list=list.filter(x=>x.id!==h.id);storeHistory(list);renderHistory();$("history-status").textContent="기록을 지웠습니다.";}
+});
+$("clear-history").onclick=()=>{localStorage.removeItem(HISTORY_KEY);renderHistory();$("history-status").textContent="저장 기록을 모두 지웠습니다.";};
+renderHistory();
+// 화면 설정: 다크모드·글자 크기·언어 (설정만 이 기기에 저장)
+const SETTINGS_KEY="contractShield.settings.v1";
+let settings={theme:"",font:16,lang:"ko"};
+try{settings={...settings,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}")};}catch(e){}
+function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch(e){}}
+const I18N={
+ko:{analyze:"지뢰 탐지하기",sample:"예시로 시험하기",clear:"지우기",print:"결과 인쇄",copy:"확인 질문 목록 복사",voice:"🎤 음성 입력",share:"결과 공유","copy-result":"결과 복사","save-history":"⭐ 기록 저장",theme:"🌙 다크모드",lang:"English"},
+en:{analyze:"Check contract",sample:"Try example",clear:"Clear",print:"Print result",copy:"Copy questions",voice:"🎤 Voice input",share:"Share result","copy-result":"Copy result","save-history":"⭐ Save record",theme:"☀️ Light mode",lang:"한국어"}
+};
+function applySettings(){
+  const dark=settings.theme?settings.theme==="dark":(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.body.classList.toggle("dark",dark);
+  document.documentElement.style.setProperty("--app-font",settings.font+"px");
+  const t=I18N[settings.lang]||I18N.ko;
+  for(const id of ["analyze","sample","clear","print","copy","voice","share","copy-result","save-history","lang"])$(id).textContent=t[id];
+  $("theme").textContent=dark?(settings.lang==="en"?"☀️ Light mode":"☀️ 밝은 모드"):t.theme;
+  document.documentElement.lang=settings.lang;
+  if(settings.lang==="en"){
+    $("notice").innerHTML="<strong>Notice:</strong> A free helper for checking a contract yourself. It does not replace a lawyer and is not legal advice or representation. <strong>No findings does not mean the contract is safe.</strong> Detection rules are Korean-focused.";
+    $("privacy").innerHTML="<strong>Privacy:</strong> Contract text, photos and PDFs are processed only on this device and are not sent to or stored on a server. Only the OCR/PDF program files are downloaded from a CDN on first use (your files are not sent). Records are saved on this device only when you tap Save.";
+    $("input-label").innerHTML="<strong>Paste the contract text</strong> (or drop / paste a photo or PDF)";
+    $("file-title").textContent="Load a photo, PDF or text file";
+  }else{
+    $("notice").innerHTML="<strong>안내:</strong> 이 도구는 누구나 무료로 쓸 수 있는, 계약서를 스스로 점검하기 위한 보조 도구입니다. 변호사·법률전문가의 자문을 대신하지 않습니다. 법률 대리도 하지 않으며, 탐지 결과는 법률 판단이 아닙니다. <strong>탐지된 항목이 없다고 해서 계약이 안전하다는 뜻은 아닙니다.</strong> 중요한 계약은 서명 전에 전문가 확인을 권합니다.";
+    $("privacy").innerHTML="<strong>개인정보 보호:</strong> 입력한 계약서·사진·PDF 내용은 이 기기 안에서만 처리되며 외부 서버로 전송·저장하지 않습니다. 사진 글자 읽기(OCR)와 PDF 읽기 프로그램 파일만 처음 쓸 때 CDN에서 내려받습니다(사진·PDF 자체는 보내지 않습니다). 기록 저장은 저장 버튼을 눌렀을 때만 이 기기에 저장됩니다. 음성 입력은 브라우저 음성인식 서비스를 쓸 수 있어 누르기 전에 안내합니다.";
+    $("input-label").innerHTML="<strong>계약서 내용을 붙여넣으세요</strong> (사진·PDF를 끌어다 놓거나 붙여넣어도 됩니다)";
+    $("file-title").textContent="사진·PDF·텍스트 파일로 불러오기";
+  }
+  saveSettings();
+}
+$("theme").onclick=()=>{settings.theme=document.body.classList.contains("dark")?"light":"dark";applySettings();};
+$("font-up").onclick=()=>{settings.font=Math.min(24,settings.font+2);applySettings();};
+$("font-down").onclick=()=>{settings.font=Math.max(13,settings.font-2);applySettings();};
+$("lang").onclick=()=>{settings.lang=settings.lang==="en"?"ko":"en";applySettings();};
+applySettings();
+// PWA 설치 안내
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").hidden=false;});
+$("install").onclick=async()=>{
+  if(!installPrompt)return;
+  installPrompt.prompt();
+  try{await installPrompt.userChoice;}catch(e){}
+  installPrompt=null;$("install").hidden=true;
+};
+window.addEventListener("appinstalled",()=>{$("install").hidden=true;setFileStatus("앱이 설치됐습니다. 홈 화면에서 열 수 있습니다.");});
+
 // 자동업데이트 (소송도우미 방식): 규칙 매니페스트 확인 + 서비스워커 오프라인 캐시
 // 계약서 내용은 어디로도 보내지 않는다. 같은 주소의 버전 파일(data/rules_manifest.json)만 읽는다.
-const APP_VERSION="1.0.0";
-const RULES_MANIFEST_DEFAULT={manifest_version:"1.0",app_version:"1.0.0",rules_version:"1.0.0",rules_count:59,missing_checks_count:4,last_verified:"2026-12-19",approval_gate:"human-review",auto_overwrite_blocked:true};
+const APP_VERSION="1.1.0";
+const RULES_MANIFEST_DEFAULT={manifest_version:"1.0",app_version:"1.1.0",rules_version:"1.0.0",rules_count:59,missing_checks_count:4,last_verified:"2026-12-19",approval_gate:"human-review",auto_overwrite_blocked:true};
 function isNewerVersion(a,b){const pa=String(a).split(".").map(Number),pb=String(b).split(".").map(Number);for(let i=0;i<3;i++){if((pa[i]||0)>(pb[i]||0))return true;if((pa[i]||0)<(pb[i]||0))return false;}return false;}
 function showVersion(m,note){const el=$("version-line");if(el)el.textContent=`버전 v${APP_VERSION} · 탐지 규칙 ${m.rules_count}종 · 규칙 확인일 ${m.last_verified}${note?" · "+note:""}`;}
 showVersion(RULES_MANIFEST_DEFAULT,"");
