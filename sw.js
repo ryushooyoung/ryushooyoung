@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solo-law-shield-v3.0.4';
+const CACHE_NAME = 'solo-law-shield-v3.0.5';
 const ASSETS = [
   './',
   './내편소송도우미_v3_바로실행.html',
