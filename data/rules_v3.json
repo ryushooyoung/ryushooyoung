@@ -1,7 +1,7 @@
 {
   "schema_version": "3.0.0",
   "effective_date": "2026-02-01",
-  "last_verified": "2026-12-18",
+  "last_verified": "2026-12-28",
   "stale_after_days": 90,
   "statutory_rates": {
     "civil_annual_pct": 5.0,
@@ -14,7 +14,13 @@
     "decree_ref": "민사집행법 시행령(대통령령 제36056호, 2026.1.27 공포)",
     "monthly_krw": 2500000,
     "legacy_monthly_krw": 1850000,
-    "dedicated_account_note": "생계비계좌(1인 1계좌, 월 누적 250만 원) 제도 도입. 2026.2.1 이전 압류 건은 자동 소급되지 않으므로 압류금지채권 범위변경 신청 필요."
+    "dedicated_account_note": "생계비계좌(1인 1계좌, 월 누적 250만 원) 제도 도입. 2026.2.1 이전 압류 건은 자동 소급되지 않으므로 압류금지채권 범위변경 신청 필요.",
+    "upcoming_amendment": {
+      "effective_date": "2027-01-01",
+      "decree_ref": "민사집행법 시행령(대통령령 제36748호, 2026.10.13 공포) 제8조제6항·제7항 신설",
+      "management_account_note": "2027.1.1부터 생계비계좌 개설자는 같은 금융기관 본인 명의 요구불예금계좌 1개를 관리계좌로 지정할 수 있고, 생계비계좌 예치로 월 250만 원을 초과하게 되면 초과분은 관리계좌에 예치되며, 관리계좌가 없거나 예치할 수 없으면 예치 지시자에게 전액 반환된다. 압류금지 금액(월 250만 원) 자체는 변경 없음. 다만 초과분이 빚 이자보다 적으면 원금이 줄지 않을 수 있으므로, 감당이 어렵다면 개인회생·파산 같은 채무 정리 제도도 함께 살펴볼 필요가 있다.",
+      "official_source": "https://www.law.go.kr/LSW/lsRvsDocListP.do?lsId=010014&chrClsCd=010202&lsRvsGubun=all"
+    }
   },
   "critical_deadlines": {
     "payment_order_objection_days": 14,
