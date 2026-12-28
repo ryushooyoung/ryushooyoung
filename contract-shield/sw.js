@@ -1,6 +1,6 @@
 // 내 편 계약방패 서비스워커: 오프라인 동작 + 자동업데이트
 // 새 버전을 배포할 때는 CACHE_NAME의 버전을 올린다. (예: contract-shield-v1.0.1)
-const CACHE_NAME = 'contract-shield-v1.1.0';
+const CACHE_NAME = 'contract-shield-v1.1.1';
 const ASSETS = [
   './',
   './index.html',
