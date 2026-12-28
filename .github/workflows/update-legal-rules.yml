@@ -39,7 +39,7 @@ jobs:
           expected_sha = manifest.get("sha256", "")
           if actual_sha != expected_sha:
               raise SystemExit(f"SHA-256 mismatch: manifest={expected_sha} actual={actual_sha}")
-          if manifest.get("rules_version") != rules.get("schema_version"):
+          if manifest.get("rules_version") != rules.get("rules_version", rules.get("schema_version")):
               raise SystemExit("Version mismatch between manifest and rules file")
           if manifest.get("auto_overwrite_blocked") is not True:
               raise SystemExit("auto_overwrite_blocked must remain true")
@@ -48,13 +48,13 @@ jobs:
           stale_after = int(rules.get("stale_after_days", 90))
           age_days = (date.today() - last_verified).days
           stale = age_days > stale_after
-          print(f"rules_version={rules['schema_version']}")
+          print(f"rules_version={rules.get('rules_version', rules['schema_version'])}")
           print(f"sha256={actual_sha} (verified)")
           print(f"last_verified={last_verified} age_days={age_days} stale={stale}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"stale={'true' if stale else 'false'}\n")
               out.write(f"age_days={age_days}\n")
-              out.write(f"rules_version={rules['schema_version']}\n")
+              out.write(f"rules_version={rules.get('rules_version', rules['schema_version'])}\n")
           PY
 
       - name: Open review issue when rules are stale
